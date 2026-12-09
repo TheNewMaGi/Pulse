@@ -4,46 +4,63 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Sign in – Pulse</title>
+<meta name="robots" content="noindex">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
 <style>
 :root{
-  --bg:#eef0fa;--surface:#fff;--text:#232842;--muted:#8087a6;--soft:#f4f5fc;--grid:#e3e6f4;
-  --cpu:#6d8bff;--ram:#a67dff;--ok:#2fc79a;
+  --bg:#eef0fa;--surface:#fff;--text:#232842;--muted:#5d6484;--soft:#f4f5fc;
+  --cpu:#6d8bff;--ram:#a67dff;--up:#ff6f91;--upk:#c9184a;
   --shadow:0 10px 40px -18px rgba(70,80,150,.28);
   color-scheme:light;box-sizing:border-box
 }
 @media (prefers-color-scheme:dark){:root{
-  --bg:#121422;--surface:#1b1e33;--text:#eceefa;--muted:#9097b8;--soft:#23273f;--grid:#2c3050;
-  --cpu:#8fa6ff;--ram:#bb9aff;--shadow:none;color-scheme:dark}}
+  --bg:#121422;--surface:#1b1e33;--text:#eceefa;--muted:#9097b8;--soft:#23273f;
+  --cpu:#8fa6ff;--ram:#bb9aff;--up:#ff8aa8;--upk:#ff8aa8;--shadow:none;color-scheme:dark}}
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:var(--bg);color:var(--text);
-  font:15px/1.5 "Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
-.card{width:100%;max-width:380px;background:linear-gradient(180deg,color-mix(in srgb,var(--cpu) 10%,var(--surface)),var(--surface) 70%);
-  border-radius:30px;padding:32px;box-shadow:var(--shadow)}
-.logo{width:48px;height:48px;border-radius:16px;background:linear-gradient(135deg,var(--cpu),var(--ram));display:grid;
-  place-items:center;color:#fff;font-weight:700;font-size:20px;margin-bottom:22px}
-h1{font-size:22px;font-weight:700;letter-spacing:-.02em;margin:0 0 6px}
-p.sub{color:var(--muted);font-size:13.5px;margin:0 0 24px}
-label{display:block;font-size:13px;font-weight:600;color:var(--muted);margin:0 0 6px}
-input{width:100%;font:inherit;color:var(--text);background:var(--soft);border:0;border-radius:16px;padding:13px 16px;margin-bottom:16px}
-input:focus-visible{outline:2px solid var(--cpu);outline-offset:2px}
-button{width:100%;font:inherit;font-weight:600;border:0;border-radius:99px;padding:13px 16px;background:var(--text);color:var(--surface);cursor:pointer;margin-top:6px}
+body{
+  margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--text);
+  font:15px/1.5 "Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;
+  padding:calc(28px + env(safe-area-inset-top,0px)) 20px calc(28px + env(safe-area-inset-bottom,0px))
+}
+.page{width:100%;max-width:396px}
+.brand{display:flex;align-items:center;gap:12px;margin:0 4px 20px}
+.logo{width:44px;height:44px;border-radius:15px;background:linear-gradient(135deg,var(--cpu),var(--ram));
+  display:grid;place-items:center;color:#fff;font-weight:700;font-size:19px;flex:none}
+.brand span{font-weight:700;font-size:16px;letter-spacing:-.01em}
+form{background:linear-gradient(180deg,color-mix(in srgb,var(--cpu) 8%,var(--surface)),var(--surface) 60%);
+  border-radius:30px;padding:30px;box-shadow:var(--shadow)}
+h1{font-size:24px;font-weight:700;letter-spacing:-.03em;margin:0 0 7px}
+.sub{color:var(--muted);font-size:14px;margin:0 0 24px}
+.err{background:color-mix(in srgb,var(--up) 14%,transparent);color:var(--upk);font-size:13.5px;font-weight:500;
+  padding:12px 15px;border-radius:14px;margin:0 0 20px}
+.fld{display:flex;flex-direction:column;gap:7px;margin-bottom:16px}
+label{font-size:13px;font-weight:600}
+input{width:100%;font:inherit;font-size:16px;color:var(--text);background:var(--soft);border:2px solid transparent;
+  border-radius:16px;padding:12px 16px;outline:0;transition:border-color .15s,background .15s;min-width:0}
+input:focus{border-color:var(--cpu);background:var(--surface)}
+button{width:100%;min-height:48px;font:inherit;font-size:15px;font-weight:600;border:0;border-radius:99px;
+  padding:13px 20px;margin-top:8px;background:var(--text);color:var(--surface);cursor:pointer;
+  transition:transform .15s,opacity .15s}
+button:hover{transform:translateY(-1px)}
+button:disabled{opacity:.6;cursor:default;transform:none}
 button:focus-visible{outline:2px solid var(--cpu);outline-offset:2px}
-.err{background:color-mix(in srgb,#ff6f91 12%,transparent);color:#c0405f;font-size:13px;padding:10px 14px;border-radius:14px;margin:0 0 18px}
-@media (prefers-color-scheme:dark){.err{color:#ff8aa8}}
+.foot{color:var(--muted);font-size:12.5px;text-align:center;margin:18px 0 0}
+@media (max-width:380px){form{padding:24px;border-radius:26px}h1{font-size:22px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
-<form class="card" method="post" action="/login">
-  <div class="logo" aria-hidden="true">P</div>
-  <h1>Sign in</h1>
-  <p class="sub">Use the admin account for this server.</p>
-  {{if .Error}}<p class="err" role="alert">{{.Error}}</p>{{end}}
-  <label for="user">User name</label>
-  <input id="user" name="user" autocomplete="username" required>
-  <label for="password">Password</label>
-  <input id="password" name="password" type="password" autocomplete="current-password" required>
-  <button type="submit">Sign in</button>
-</form>
+<main class="page">
+  <div class="brand"><div class="logo" aria-hidden="true">P</div><span>Pulse</span></div>
+  <form method="post" action="/login" onsubmit="const b=this.querySelector('button');b.disabled=true;b.textContent='Signing in…'">
+    <h1>Sign in</h1>
+    <p class="sub">Use the admin account for this server.</p>
+    {{if .Error}}<p class="err" role="alert">{{.Error}}</p>{{end}}
+    <div class="fld"><label for="user">User name</label><input id="user" name="user" autocomplete="username" autocapitalize="off" spellcheck="false" required autofocus></div>
+    <div class="fld"><label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" required></div>
+    <button type="submit">Sign in</button>
+  </form>
+  <p class="foot">Self-hosted on this server.</p>
+</main>
 </body>
 </html>
