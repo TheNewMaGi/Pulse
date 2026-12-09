@@ -164,7 +164,7 @@ body[data-page="settings"] #dash,body[data-page="settings"] #range{display:none}
   .stat .v{font-size:22px;margin-top:6px;letter-spacing:-.02em}
   .net .chart,.hour .chart{margin:0 -20px;width:calc(100% + 40px)}
   .cardhead{margin-bottom:14px}.legend{gap:12px;font-size:12px}
-  .ifs{display:none}#disk{display:none}.disk,.procs,.res{grid-column:span 6}
+  .ifs{display:none}#disk{display:none}.disk,.procs,.res,.hour{grid-column:span 6}
   .disk{grid-template-columns:auto 1fr;grid-template-areas:"l l" "r t" "i i";gap:18px 20px;align-items:center}
   .ring{display:grid;place-items:center;position:relative;width:132px;height:132px}
   .ring svg{position:absolute;inset:0;width:100%;height:100%}
@@ -322,8 +322,8 @@ function fmtSpeed(bps){
 }
 const toUnit=mbps=>unit==='MB'?mbps/8:mbps;
 function fmtSeries(v){
-  if(unit==='MB')return v>=10?v.toFixed(1)+' MB/s':v>=1?v.toFixed(2)+' MB/s':(v*1000).toFixed(0)+' KB/s';
-  return v>=1?v.toFixed(1)+' Mbps':(v*1000).toFixed(0)+' kbps';
+  if(unit==='MB')return v>=10?Math.round(v)+' MB/s':v>=1?v.toFixed(2)+' MB/s':(v*1000).toFixed(0)+' KB/s';
+  return v>=10?Math.round(v)+' Mbps':v>=1?v.toFixed(1)+' Mbps':(v*1000).toFixed(0)+' kbps';
 }
 const fmtT=(t,r)=>{const d=new Date(t);return r==='7d'?d.toLocaleDateString('en',{weekday:'short'})+' '+d.getHours()+':00':d.toLocaleTimeString('en',{hour:'2-digit',minute:'2-digit',hour12:false})};
 
@@ -371,42 +371,65 @@ function offline(msg){
   if(msg)setText('#sub',msg);
 }
 const pts=a=>a&&a.length?a:[{t:Math.round(Date.now()/1000),v:0},{t:Math.round(Date.now()/1000),v:0}];
-function niceMax(v){const p=Math.pow(10,Math.floor(Math.log10(v))),f=v/p;return(f<=1.5?1.5:f<=2?2:f<=3?3:f<=5?5:10)*p}
+// Round the step between two ticks, so the labels stay short (50, 100, 1.5 GB).
+function niceStep(v){const p=Math.pow(10,Math.floor(Math.log10(v))),f=v/p;return(f<=1?1:f<=1.5?1.5:f<=2?2:f<=2.5?2.5:f<=5?5:10)*p}
 
 function draw(c){
   if(!c.t||c.t.length<2)return;
   const el=c.el,w=el.clientWidth;
   if(w<10)return;
   const h=c.smallH&&MQ.matches?c.smallH:c.h,bl=c.bleed,pt=14,pb=bl?0:26,px=bl?(MQ.matches?18:0):4;
-  const peak=Math.max(0,...c.series.flatMap(s=>s.d));
-  const max=c.max||niceMax(Math.max(peak*1.1,1));
+  const peak=c.bars?Math.max(0,...c.t.map((_,i)=>c.series.reduce((a,r)=>a+(r.d[i]||0),0))):Math.max(0,...c.series.flatMap(s=>s.d));
+  const ticks=c.ticks||3;
+  const max=c.max||niceStep(Math.max(peak,1)/ticks)*ticks;
   const X=i=>px+i*(w-2*px)/(c.t.length-1),Y=v=>pt+(h-pt-pb)*(1-v/max);
   let s=`<svg viewBox="0 0 ${w} ${h}" height="${h}" role="img" aria-label="${c.name} chart"><defs>`;
   c.series.forEach((r,k)=>s+=`<linearGradient id="g${c.id}${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${css(r.c)}" stop-opacity="${bl?.45:.3}"/><stop offset="1" stop-color="${css(r.c)}" stop-opacity="0"/></linearGradient>`);
   s+='</defs>';
   if(!bl){
-    for(let i=0;i<=3;i++){const v=max*i/3,y=Y(v);s+=`<line x1="0" x2="${w}" y1="${y}" y2="${y}" stroke="${css('--grid')}" stroke-dasharray="2 6" stroke-linecap="round"/>`+(i?`<text x="${px}" y="${y-7}" font-size="11.5" font-weight="500" fill="${css('--muted')}">${c.yfmt(v)}</text>`:'')}
+    for(let i=0;i<=ticks;i++){const v=max*i/ticks,y=Y(v);s+=`<line x1="0" x2="${w}" y1="${y}" y2="${y}" stroke="${css('--grid')}" stroke-dasharray="2 6" stroke-linecap="round"/>`+(i?`<text x="${px}" y="${y-7}" font-size="11.5" font-weight="500" fill="${css('--muted')}">${c.yfmt(v)}</text>`:'')}
     (c.lab||[0,.25,.5,.75,1]).forEach(f=>{const i=Math.round(f*(c.t.length-1));s+=`<text x="${X(i)}" y="${h-4}" text-anchor="${f==0?'start':f==1?'end':'middle'}" font-size="11.5" font-weight="500" fill="${css('--muted')}">${fmtT(c.t[i],c.r)}</text>`});
   }
-  c.series.forEach((r,k)=>{
-    let p=`M${X(0)},${Y(r.d[0])}`;
-    for(let i=1;i<r.d.length;i++){const a=X(i-1),b=X(i),m=(a+b)/2;p+=`C${m},${Y(r.d[i-1])} ${m},${Y(r.d[i])} ${b},${Y(r.d[i])}`}
-    if(k===0||c.area)s+=`<path d="${p}L${X(r.d.length-1)},${Y(0)}L${X(0)},${Y(0)}Z" fill="url(#g${c.id}${k})"/>`;
-    s+=`<path d="${p}" fill="none" stroke="${css(r.c)}" stroke-width="${bl?3:3.5}" stroke-linejoin="round" stroke-linecap="round"/>`;
-  });
+  if(c.bars){
+    const n=c.t.length,step=(w-2*px)/n,bw=Math.max(3,step*.66);
+    c.bx=[];
+    for(let i=0;i<n;i++){
+      const cx=px+step*(i+.5);c.bx.push(cx);let base=0;
+      const total=c.series.reduce((a,r)=>a+Math.max(0,r.d[i]||0),0);
+      c.series.forEach(r=>{
+        const v=Math.max(0,r.d[i]||0);if(!v)return;
+        const y0=Y(base+v),y1=Y(base);base+=v;
+        const x=cx-bw/2,r0=Math.min(3,bw/3);
+        // Only the top piece of the stack gets round corners; the rest sit flat.
+        s+=base>=total-1e-9
+          ?`<path d="M${x.toFixed(1)},${y1.toFixed(1)}V${(y0+r0).toFixed(1)}Q${x.toFixed(1)},${y0.toFixed(1)} ${(x+r0).toFixed(1)},${y0.toFixed(1)}H${(x+bw-r0).toFixed(1)}Q${(x+bw).toFixed(1)},${y0.toFixed(1)} ${(x+bw).toFixed(1)},${(y0+r0).toFixed(1)}V${y1.toFixed(1)}Z" fill="${css(r.c)}"/>`
+          :`<rect x="${x.toFixed(1)}" y="${y0.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(1,y1-y0).toFixed(1)}" fill="${css(r.c)}"/>`;
+      });
+    }
+  }else{
+    c.series.forEach((r,k)=>{
+      let p=`M${X(0)},${Y(r.d[0])}`;
+      for(let i=1;i<r.d.length;i++){const a=X(i-1),b=X(i),m=(a+b)/2;p+=`C${m},${Y(r.d[i-1])} ${m},${Y(r.d[i])} ${b},${Y(r.d[i])}`}
+      if(k===0||c.area)s+=`<path d="${p}L${X(r.d.length-1)},${Y(0)}L${X(0)},${Y(0)}Z" fill="url(#g${c.id}${k})"/>`;
+      s+=`<path d="${p}" fill="none" stroke="${css(r.c)}" stroke-width="${bl?3:3.5}" stroke-linejoin="round" stroke-linecap="round"/>`;
+    });
+  }
   s+=`<line class="cl" y1="${pt}" y2="${h-pb}" stroke="${css('--muted')}" stroke-opacity=".5" stroke-width="1.5" style="display:none"/>`;
-  c.series.forEach((r,k)=>s+=`<circle class="cd${k}" r="6" fill="${css('--surface')}" stroke="${css(r.c)}" stroke-width="3.5" style="display:none"/>`);
+  if(!c.bars)c.series.forEach((r,k)=>s+=`<circle class="cd${k}" r="6" fill="${css('--surface')}" stroke="${css(r.c)}" stroke-width="3.5" style="display:none"/>`);
   el.innerHTML=s+'</svg><div class="tip"></div>';
   const svg=el.querySelector('svg'),tip=el.querySelector('.tip'),cl=el.querySelector('.cl');
   const move=e=>{
     if(!c.t.length)return;
     const rc=svg.getBoundingClientRect(),x=(e.clientX-rc.left)*(w/rc.width);
-    const i=Math.max(0,Math.min(c.t.length-1,Math.round((x-px)/((w-2*px)/(c.t.length-1)))));
-    cl.setAttribute('x1',X(i));cl.setAttribute('x2',X(i));cl.style.display='';
-    c.series.forEach((r,k)=>{const d=el.querySelector('.cd'+k);if(!d)return;d.setAttribute('cx',X(i));d.setAttribute('cy',Y(r.d[i]));d.style.display=''});
+    const i=c.bars
+      ?Math.max(0,Math.min(c.t.length-1,Math.floor((x-px)/((w-2*px)/c.t.length))))
+      :Math.max(0,Math.min(c.t.length-1,Math.round((x-px)/((w-2*px)/(c.t.length-1)))));
+    const cx=c.bars?c.bx[i]:X(i);
+    cl.setAttribute('x1',cx);cl.setAttribute('x2',cx);cl.style.display='';
+    if(!c.bars)c.series.forEach((r,k)=>{const d=el.querySelector('.cd'+k);if(!d)return;d.setAttribute('cx',cx);d.setAttribute('cy',Y(r.d[i]));d.style.display=''});
     tip.innerHTML=`<div style="opacity:.65">${fmtT(c.t[i],c.r)}</div>`+c.series.map(r=>`<div>${c.series.length>1?r.n+': ':''}<b>${c.vfmt(r.d[i])}</b></div>`).join('');
     tip.style.display='block';const tw=tip.offsetWidth,sc=rc.width/w;
-    tip.style.left=Math.max(0,Math.min(rc.width-tw,X(i)*sc-tw/2))+'px';
+    tip.style.left=Math.max(0,Math.min(rc.width-tw,cx*sc-tw/2))+'px';
   };
   const out=()=>{tip.style.display='none';cl.style.display='none';el.querySelectorAll('circle').forEach(d=>d.style.display='none')};
   c.hover=false;
@@ -500,9 +523,9 @@ function renderNet(){
     return;
   }
   const rx=pts(n.series&&n.series.rx),tx=pts(n.series&&n.series.tx);
-  mount($('#c-thru'),{name:'Throughput',t:rx.map(p=>secs(p.t)),r:range,series:[{n:'Download',c:'--down',d:rx.map(p=>toUnit(p.v))},{n:'Upload',c:'--up',d:tx.map(p=>toUnit(p.v))}],area:true,yfmt:fmtSeries,vfmt:fmtSeries,h:MQ.matches?210:240,netKey:'thru'});
+  mount($('#c-thru'),{name:'Throughput',t:rx.map(p=>secs(p.t)),r:range,series:[{n:'Download',c:'--down',d:rx.map(p=>toUnit(p.v))},{n:'Upload',c:'--up',d:tx.map(p=>toUnit(p.v))}],area:true,yfmt:fmtSeries,vfmt:fmtSeries,h:MQ.matches?210:240,ticks:2,netKey:'thru'});
   const hs=(D.hourly&&D.hourly.hours)||[],ht=hs.map(h=>secs(h.t)),hd=hs.map(h=>h.rx_mb),hu=hs.map(h=>h.tx_mb);
-  mount($('#c-hour'),{name:'Traffic per hour',t:ht,r:'24h',series:[{n:'Download',c:'--down',d:hd},{n:'Upload',c:'--up',d:hu}],area:true,yfmt:v=>v>=1000?(v/1000).toFixed(1)+' GB':Math.round(v)+' MB',vfmt:fmtMB,h:MQ.matches?220:260,px:MQ.matches?18:4,lab:MQ.matches?[0,.5,1]:null});
+  mount($('#c-hour'),{name:'Traffic per hour',t:ht,r:'24h',series:[{n:'Download',c:'--down',d:hd},{n:'Upload',c:'--up',d:hu}],bars:true,ticks:2,yfmt:v=>v>=1000?(v/1000).toFixed(1)+' GB':Math.round(v)+' MB',vfmt:fmtMB,h:MQ.matches?190:230,px:MQ.matches?18:6,lab:[0,.25,.5,.75,1]});
   const now=n.now||{},tot=n.totals_24h||{};
   shown.dl=Number(now.rx_bps||0);shown.ul=Number(now.tx_bps||0);
   $('#nstats').innerHTML=[['Download now',fmtSpeed(now.rx_bps),'--down','dl'],['Upload now',fmtSpeed(now.tx_bps),'--up','ul'],['Downloaded, 24 h',fmtMBytes(tot.rx_bytes),'--down',null],['Uploaded, 24 h',fmtMBytes(tot.tx_bytes),'--up',null]]
