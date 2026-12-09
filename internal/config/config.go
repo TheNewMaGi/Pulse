@@ -5,12 +5,15 @@ package config
 import (
 	"encoding/json"
 	"errors"
+	"net"
 	"os"
 	"strconv"
+	"strings"
 )
 
 type Config struct {
-	Bind           string   `json:"bind"`            // listen address, e.g. 127.0.0.1:8080
+	Bind           string   `json:"bind"`            // listen host, or host:port
+	Port           int      `json:"port"`            // port; wins over the port in bind
 	DBFile         string   `json:"db_file"`         // SQLite file
 	WebDir         string   `json:"web_dir"`         // folder with index.html, empty = no UI
 	SampleSeconds  int      `json:"sample_seconds"`  // metric interval
@@ -25,7 +28,7 @@ type Config struct {
 
 func Default() Config {
 	return Config{
-		Bind:          "127.0.0.1:8080",
+		Bind:          "0.0.0.0:8080",
 		DBFile:        "pulse.db",
 		WebDir:        "web",
 		SampleSeconds: 2,
@@ -71,6 +74,13 @@ func (c *Config) fromEnv() error {
 	set("PULSE_BIND", &c.Bind)
 	set("PULSE_DB_FILE", &c.DBFile)
 	set("PULSE_WEB_DIR", &c.WebDir)
+	if v := os.Getenv("PULSE_PORT"); v != "" {
+		n, err := strconv.Atoi(v)
+		if err != nil {
+			return errors.New("PULSE_PORT must be a number")
+		}
+		c.Port = n
+	}
 	if v := os.Getenv("PULSE_SAMPLE_SECONDS"); v != "" {
 		n, err := strconv.Atoi(v)
 		if err != nil {
@@ -81,7 +91,35 @@ func (c *Config) fromEnv() error {
 	return nil
 }
 
+// normalise turns bind and port into one host:port address. A port in the file
+// wins over a port inside bind.
+func (c *Config) normalise() error {
+	c.Bind = strings.TrimSpace(c.Bind)
+	if c.Port == 0 {
+		if _, _, err := net.SplitHostPort(c.Bind); err != nil {
+			return errors.New("bind needs a port, or set port")
+		}
+		return nil
+	}
+	if c.Port < 1 || c.Port > 65535 {
+		return errors.New("port must be between 1 and 65535")
+	}
+	host, _, err := net.SplitHostPort(c.Bind)
+	if err != nil {
+		host = c.Bind // bind is a bare host, such as 0.0.0.0
+	}
+	if host == "" {
+		host = "0.0.0.0"
+	}
+	c.Bind = net.JoinHostPort(host, strconv.Itoa(c.Port))
+	return nil
+}
+
+
 func (c *Config) check() error {
+	if err := c.normalise(); err != nil {
+		return err
+	}
 	if c.Bind == "" {
 		return errors.New("bind must not be empty")
 	}

@@ -51,8 +51,9 @@ Phone, 390 px:
 
 ## Install on Ubuntu 22.04
 
-The service runs as its own user and listens only on `127.0.0.1`. Put a proxy
-with HTTPS in front of it (see below).
+The service runs as its own user. It listens on `0.0.0.0` and port `8090`, as
+set in `/etc/pulse/config.json`. The login page protects it. For HTTPS, put
+nginx in front of it (see below).
 
 ### 1. Get Go
 
@@ -118,14 +119,25 @@ journalctl -u pulse -f
 Check it on the server:
 
 ```sh
-curl -s http://127.0.0.1:8080/api/system
+curl -s http://127.0.0.1:8090/api/system
 ```
 
-Write your proxy address into the config if you run the service behind nginx:
+Address and port live in `/etc/pulse/config.json`:
 
 ```json
-"bind": "127.0.0.1:8080"
+"bind": "0.0.0.0",
+"port": 8090
 ```
+
+`bind` is the address to listen on and `port` is the port. Open the port in
+your firewall:
+
+```sh
+sudo ufw allow 8090/tcp
+```
+
+Then open `http://YOUR-SERVER-IP:8090`. If you use nginx, you can keep the
+service off the public network with `"bind": "127.0.0.1"`.
 
 `/var/lib/pulse` holds the database. The unit creates it and gives it to the
 service user.
@@ -145,7 +157,7 @@ server {
     server_name pulse.example.com;
 
     location / {
-        proxy_pass http://127.0.0.1:8080;
+        proxy_pass http://127.0.0.1:8090;
         proxy_http_version 1.1;
         proxy_set_header Host $host;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
@@ -171,7 +183,8 @@ file.
 
 | Key | Default | Meaning |
 | --- | --- | --- |
-| `bind` | `127.0.0.1:8080` | listen address |
+| `bind` | `0.0.0.0:8080` | listen address: a host, or a host and port |
+| `port` | `0` (off) | port; wins over a port inside `bind` |
 | `db_file` | `pulse.db` | SQLite file |
 | `web_dir` | `web` | folder with `index.html`; empty means no page |
 | `sample_seconds` | `2` | sample interval; the stream sends one event per sample |
@@ -183,8 +196,8 @@ file.
 | `five_min_days` | `7` | keep 5 minute averages this long |
 | `hourly_days` | `45` | keep hourly byte totals this long |
 
-Environment names: `PULSE_BIND`, `PULSE_DB_FILE`, `PULSE_WEB_DIR`,
-`PULSE_SAMPLE_SECONDS`.
+Environment names: `PULSE_BIND`, `PULSE_PORT`, `PULSE_DB_FILE`,
+`PULSE_WEB_DIR`, `PULSE_SAMPLE_SECONDS`.
 
 ## API
 
@@ -224,6 +237,8 @@ pulse.service            systemd unit
 
 ## Notes
 
+- The service listens on all interfaces by default, and the login page is the
+gate. Set `"bind": "127.0.0.1"` when nginx is in front of it.
 - The collector reads `/proc/stat`, `/proc/meminfo`, `/proc/loadavg` and
   `/proc/net/dev`. Byte counters are compared with the last sample, so a
   counter reset (reboot, link reset) gives 0 and never a negative or huge
