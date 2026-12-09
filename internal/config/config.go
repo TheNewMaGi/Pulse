@@ -24,6 +24,27 @@ type Config struct {
 	RawHours       int      `json:"raw_hours"`    // keep 5 s samples this long
 	FiveMinDays    int      `json:"five_min_days"`
 	HourlyDays     int      `json:"hourly_days"`
+	Alerts         Alerts   `json:"alerts"`
+}
+
+// Alerts sets the limits and where a message goes. A limit of 0 is off.
+type Alerts struct {
+	CPUPercent      float64 `json:"cpu_percent"`
+	RAMPercent      float64 `json:"ram_percent"`
+	DiskPercent     float64 `json:"disk_percent"`
+	IfaceDown       bool    `json:"iface_down"`
+	CooldownMinutes int     `json:"cooldown_minutes"`
+	WebhookURL      string  `json:"webhook_url"`
+	SMTP            SMTP    `json:"smtp"`
+}
+
+type SMTP struct {
+	Host     string `json:"host"`
+	Port     int    `json:"port"`
+	User     string `json:"user"`
+	Password string `json:"password"`
+	From     string `json:"from"`
+	To       string `json:"to"`
 }
 
 func Default() Config {
@@ -40,6 +61,7 @@ func Default() Config {
 		RawHours:    24,
 		FiveMinDays: 7,
 		HourlyDays:  45,
+		Alerts:      Alerts{CooldownMinutes: 30, SMTP: SMTP{Port: 587}},
 	}
 }
 
@@ -140,6 +162,11 @@ func (c *Config) check() error {
 	}
 	if c.RawHours < 1 || c.FiveMinDays < 1 || c.HourlyDays < 1 {
 		return errors.New("retention values must be at least 1")
+	}
+	for _, v := range []float64{c.Alerts.CPUPercent, c.Alerts.RAMPercent, c.Alerts.DiskPercent} {
+		if v < 0 || v > 100 {
+			return errors.New("alert limits must be between 0 and 100")
+		}
 	}
 	return nil
 }

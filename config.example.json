@@ -10,5 +10,21 @@
   "ignore_interfaces": ["lo", "docker", "veth", "br-", "virbr", "vnet", "tap", "tun"],
   "raw_hours": 24,
   "five_min_days": 7,
-  "hourly_days": 45
+  "hourly_days": 45,
+  "alerts": {
+    "cpu_percent": 0,
+    "ram_percent": 0,
+    "disk_percent": 90,
+    "iface_down": false,
+    "cooldown_minutes": 30,
+    "webhook_url": "",
+    "smtp": {
+      "host": "",
+      "port": 587,
+      "user": "",
+      "password": "",
+      "from": "",
+      "to": ""
+    }
+  }
 }

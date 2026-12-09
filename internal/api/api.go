@@ -3,6 +3,7 @@ package api
 
 import (
 	"encoding/json"
+	"errors"
 	"log"
 	"net/http"
 	"time"
@@ -43,6 +44,7 @@ func (a *API) Handler() http.Handler {
 	mux.HandleFunc("GET /api/interfaces", a.interfaces)
 	mux.HandleFunc("GET /api/network", a.network)
 	mux.HandleFunc("GET /api/traffic/hourly", a.hourly)
+	mux.HandleFunc("GET /api/processes", a.processes)
 	mux.HandleFunc("GET /api/stream", a.stream)
 	if a.cfg.WebDir != "" {
 		mux.Handle("/", http.FileServer(http.Dir(a.cfg.WebDir)))
@@ -96,6 +98,10 @@ type usage struct {
 
 func (a *API) system(w http.ResponseWriter, r *http.Request) {
 	memTotal, memUsed, swapTotal, swapUsed := collect.Memory()
+	disk, err := collect.DiskUsage()
+	if err != nil && !errors.Is(err, collect.ErrNotSupported) {
+		log.Printf("disk: %v", err)
+	}
 
 	writeJSON(w, http.StatusOK, map[string]any{
 		"hostname":       a.host,
@@ -105,7 +111,14 @@ func (a *API) system(w http.ResponseWriter, r *http.Request) {
 		"sample_seconds": a.cfg.SampleSeconds,
 		"mem":            usage{Used: memUsed, Total: memTotal, Percent: pct(memUsed, memTotal)},
 		"swap":           usage{Used: swapUsed, Total: swapTotal, Percent: pct(swapUsed, swapTotal)},
+		"disk":           disk,
 	})
+}
+
+// processes returns the busiest processes. The collector caches the list for two
+// seconds, so a page refresh cannot load the server.
+func (a *API) processes(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusOK, map[string]any{"items": collect.Top(5)})
 }
 
 type latest struct {

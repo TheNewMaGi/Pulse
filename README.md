@@ -1,12 +1,10 @@
 # Pulse
 
-A small, self-hosted monitor for one Ubuntu VPS. It shows CPU, memory, swap and
-network use with history, in a soft, quiet panel.
+A small, self-hosted monitor for one Ubuntu VPS. It shows CPU, memory, swap,
+disk and network use with history, in a soft, quiet panel.
 
 One Go binary reads `/proc`, keeps history in one SQLite file, and serves the
 page, the JSON API and a live stream.
-
-![Pulse, light theme](docs/screenshots/desktop-light.png)
 
 The page gets its numbers from the API and the live stream. Nothing is drawn
 from sample data.
@@ -15,15 +13,26 @@ from sample data.
 
 - CPU use, load average and core count.
 - Memory and swap use.
+- Disk use, free space and the inode count.
+- The five processes with the most CPU use.
 - Per-interface download and upload speed, with 1 h, 6 h, 24 h and 7 d history.
 - Traffic per hour for the last 24 hours.
 - Interface list with address, state and current speed.
+- A badge that turns to **Stale** when the samples stop.
+- Email or webhook alerts when a value passes a limit.
 - Light and dark theme, phone layout.
 
 No chart library and no external code in the page. The charts are hand-drawn
 SVG.
 
 ## Screenshots
+
+All three are shown at their real size: 1440 px wide for the desktop views and
+390 px for the phone. They come from a test server with demo data.
+
+Light theme, 1440 px:
+
+![Pulse, light theme](docs/screenshots/desktop-light.png)
 
 Dark theme, 1440 px:
 
@@ -48,7 +57,7 @@ Phone, 390 px:
 ## Install
 
 One script does the work on Ubuntu 22.04 or Debian 12. It asks for the login
-name, the password and the port:
+name, the password, the port and, if you want HTTPS, a domain:
 
 ```sh
 git clone https://github.com/TheNewMaGi/Pulse.git
@@ -58,7 +67,10 @@ sudo bash install.sh
 
 It installs Go if it is missing, builds the binary, creates the `pulse` user,
 writes `/etc/pulse/config.json`, installs the systemd unit and starts the
-service. At the end it prints the address and the port.
+service. With a domain it also installs nginx and a Let's Encrypt certificate,
+and the service listens on `127.0.0.1` only. At the end it prints the address.
+
+A second run keeps the settings it does not ask about, such as the alert limits.
 
 Open `http://YOUR-SERVER-IP:PORT` and sign in. If a firewall is on, open the
 port:
@@ -76,6 +88,25 @@ sudo pulse-update
 It pulls the newest code, builds it, replaces the page files and restarts the
 service. The config and the database stay as they are. If the command is
 missing, run `sudo bash update.sh` in the checkout.
+
+### Backup and restore
+
+```sh
+sudo pulse-backup                 # writes /var/backups/pulse-YYYYmmdd-HHMMSS.tar.gz
+sudo pulse-backup /root/backups   # or a folder you pick
+sudo pulse-restore /root/backups/pulse-20261209-120000.tar.gz
+```
+
+The config and the database go into one compressed file. The service stops for
+a moment during the copy, so the files are quiet.
+
+### Remove
+
+```sh
+sudo pulse-uninstall
+```
+
+It asks before it deletes the history in `/var/lib/pulse`.
 
 ## Manual install on Ubuntu 22.04
 
@@ -237,6 +268,30 @@ file.
 | `raw_hours` | `24` | keep raw samples this long |
 | `five_min_days` | `7` | keep 5 minute averages this long |
 | `hourly_days` | `45` | keep hourly byte totals this long |
+| `alerts.cpu_percent` | `0` (off) | send a message above this CPU use |
+| `alerts.ram_percent` | `0` (off) | memory limit |
+| `alerts.disk_percent` | `90` | disk limit |
+| `alerts.iface_down` | `false` | send a message when an interface goes down |
+| `alerts.cooldown_minutes` | `30` | the same alert stays quiet this long |
+| `alerts.webhook_url` | empty | POST a JSON message to this URL |
+| `alerts.smtp.host`, `.port`, `.user`, `.password`, `.from`, `.to` | empty, `587` | send the message by email |
+
+The alert block in `/etc/pulse/config.json`:
+
+```json
+"alerts": {
+  "cpu_percent": 90,
+  "ram_percent": 90,
+  "disk_percent": 90,
+  "cooldown_minutes": 30,
+  "webhook_url": "https://example.com/hook",
+  "smtp": { "host": "smtp.example.com", "port": 587, "user": "pulse@example.com",
+            "password": "secret", "to": "you@example.com" }
+}
+```
+
+A webhook gets `{"text": "Pulse on host: CPU is 93%, limit 90%", "host": "...", "alert": "cpu"}`.
+The service checks the limits every 30 seconds.
 
 Environment names: `PULSE_BIND`, `PULSE_PORT`, `PULSE_DB_FILE`,
 `PULSE_WEB_DIR`, `PULSE_SAMPLE_SECONDS`.
@@ -247,11 +302,12 @@ All calls need a login session, except `/login`.
 
 | Call | Answer |
 | --- | --- |
-| `GET /api/system` | hostname, OS, uptime, cores, memory and swap totals |
+| `GET /api/system` | hostname, OS, uptime, cores, memory, swap and disk totals |
 | `GET /api/overview?range=1h\|6h\|24h\|7d` | cpu, ram and swap series, latest values, load |
 | `GET /api/interfaces` | interfaces with address, state, speed, bytes today |
 | `GET /api/network?iface=eth0&range=24h` | speed series in Mbps, current speed, 24 h totals |
 | `GET /api/traffic/hourly?iface=eth0` | last 24 hourly buckets in MB |
+| `GET /api/processes` | the five busiest processes: pid, name, CPU and memory use |
 | `GET /api/stream` | server-sent events, one `sample` event per interval |
 
 A series point is `{"t": unix_seconds, "v": number}`.
@@ -275,8 +331,11 @@ web/index.html           the panel page
 docs/screenshots/        the images in this file
 config.example.json      settings
 pulse.service            systemd unit
-install.sh               the installer: asks for name, password and port
+internal/alert/          limit checks, webhook and email output
+install.sh               the installer: asks for name, password, port, domain
 update.sh                becomes /usr/local/bin/pulse-update
+backup.sh, restore.sh    become pulse-backup and pulse-restore
+uninstall.sh             becomes pulse-uninstall
 ```
 
 ## If the service will not start

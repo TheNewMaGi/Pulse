@@ -18,6 +18,7 @@ import (
 
 	"golang.org/x/crypto/bcrypt"
 
+	"pulse/internal/alert"
 	"pulse/internal/api"
 	"pulse/internal/collect"
 	"pulse/internal/config"
@@ -61,12 +62,14 @@ func main() {
 	defer st.Close()
 
 	col := collect.New(cfg.IgnorePrefixes)
+	host, _, _, _ := collect.SystemInfo()
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
 	svc := api.New(st, col, cfg)
 	go collectLoop(ctx, st, col, svc, time.Duration(cfg.SampleSeconds)*time.Second)
 	go rollupLoop(ctx, st, cfg)
+	go alertLoop(ctx, cfg, col, host)
 
 	srv := &http.Server{
 		Addr:              cfg.Bind,
@@ -108,6 +111,30 @@ func collectLoop(ctx context.Context, st *store.Store, col *collect.Collector, s
 			return
 		case <-t.C:
 			tick()
+		}
+	}
+}
+
+// alertLoop looks at the newest sample every 30 seconds and sends a message
+// when a limit is passed. It does nothing when no output is configured.
+func alertLoop(ctx context.Context, cfg config.Config, col *collect.Collector, host string) {
+	n := alert.New(cfg.Alerts, host)
+	if !n.Enabled() {
+		return
+	}
+	t := time.NewTicker(30 * time.Second)
+	defer t.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+			smp, ok := col.Last()
+			if !ok {
+				continue
+			}
+			disk, _ := collect.DiskUsage()
+			n.Check(smp, disk, col.Interfaces())
 		}
 	}
 }
