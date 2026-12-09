@@ -70,7 +70,8 @@ h2{font-size:18px;font-weight:700;margin:0;letter-spacing:-.02em}
 @media (max-width:980px){.res{grid-column:span 6}.hour,.ifs{grid-column:span 6}.stats{grid-template-columns:1fr 1fr}}
 @media (max-width:560px){
   .wrap{padding:24px 16px 40px}.bento{gap:16px}header{margin-bottom:24px}
-  .card{border-radius:26px;padding:22px}.bleed{margin:0 -22px}.big{font-size:46px}
+  .card{border-radius:26px;padding:22px}.bleed{margin:0 -22px}.big{font-size:46px;margin:12px 0 6px}
+  .pill{margin:14px 0 16px}
   .tools,.tools .seg{width:100%}.tools .seg{flex:1}.tools .seg button{flex:1;padding:8px 0}
   .stats{gap:12px}.stat{padding:14px 16px;border-radius:18px}.stat .v{font-size:21px}
   .nethead .seg{width:100%}.nethead .seg button{flex:1;padding:8px 0}
@@ -134,7 +135,7 @@ const fmtMB=v=>v>=1000?(v/1000).toFixed(2)+' GB':v.toFixed(0)+' MB';
 function niceMax(v){const p=Math.pow(10,Math.floor(Math.log10(v))),f=v/p;return(f<=1.5?1.5:f<=2?2:f<=3?3:f<=5?5:10)*p}
 
 function draw(c){
-  const el=c.el,w=el.clientWidth,h=c.h,bl=c.bleed,pt=14,pb=bl?0:26,px=bl?0:4;
+  const el=c.el,w=el.clientWidth,h=c.smallH&&innerWidth<=560?c.smallH:c.h,bl=c.bleed,pt=14,pb=bl?0:26,px=bl?0:4;
   const max=c.max||niceMax(Math.max(...c.series.flatMap(s=>s.d))*1.1);
   const X=i=>px+i*(w-2*px)/(c.t.length-1),Y=v=>pt+(h-pt-pb)*(1-v/max);
   let s=`<svg viewBox="0 0 ${w} ${h}" height="${h}" role="img" aria-label="${c.name} chart"><defs>`;
@@ -178,7 +179,7 @@ function build(){
   $('#res').innerHTML=defs.map(d=>{const v=d.d.at(-1);return `<section class="card res" style="--a:var(${d.c})"><div class="lbl"><i></i>${d.name}</div>
   <div class="big">${v.toFixed(1)}<small>%</small></div><div class="sub2">${d.sub}</div>
   <div class="pill"><b style="width:${v}%"></b></div><div class="bleed"><div class="chart" id="c-${d.k}"></div></div></section>`}).join('');
-  defs.forEach(d=>mount($('#c-'+d.k),{name:d.name,t,r:range,max:100,h:120,bleed:true,series:[{n:d.name,c:d.c,d:d.d}],vfmt:v=>v.toFixed(1)+'%'}));
+  defs.forEach(d=>mount($('#c-'+d.k),{name:d.name,t,r:range,max:100,h:120,smallH:82,bleed:true,series:[{n:d.name,c:d.c,d:d.d}],vfmt:v=>v.toFixed(1)+'%'}));
 
   const k=IFACES[iface].k,down=spiky(n,6,k),up=spiky(n,2.4,k);
   mount($('#c-thru'),{name:'Throughput',t,r:range,series:[{n:'Download',c:'--down',d:down},{n:'Upload',c:'--up',d:up}],area:true,yfmt:v=>(v>=10?Math.round(v):v.toFixed(1))+' Mbps',vfmt:fmtRate,h:240});

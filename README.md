@@ -56,16 +56,26 @@ with HTTPS in front of it (see below).
 
 ### 1. Get Go
 
-The `golang-go` package in Ubuntu 22.04 is too old. Install the tarball:
+The `golang-go` package in Ubuntu 22.04 is too old. Run this one line. It asks
+Go for the newest release, downloads it, checks the file, then installs it:
 
 ```sh
-curl -LO https://go.dev/dl/go1.27.5.linux-amd64.tar.gz
-sudo rm -rf /usr/local/go && sudo tar -C /usr/local -xzf go1.27.5.linux-amd64.tar.gz
-export PATH=$PATH:/usr/local/go/bin
-go version
+VER=$(curl -fsSL https://go.dev/VERSION?m=text | head -1) && curl -fsSL "https://go.dev/dl/${VER}.linux-amd64.tar.gz" -o "/tmp/${VER}.tar.gz" && tar -tzf "/tmp/${VER}.tar.gz" >/dev/null && sudo rm -rf /usr/local/go && sudo tar -C /usr/local -xzf "/tmp/${VER}.tar.gz" && export PATH="$PATH:/usr/local/go/bin" && go version
 ```
 
-Go 1.22 or newer is enough.
+The `-f` flag stops curl on an HTTP error. Without it, a blocked download
+saves the HTML error page and `tar` says `not in gzip format`.
+
+If `dl.google.com` is blocked on your network, use the mirror. Compare the
+`sha256sum` of the file with the value on https://go.dev/dl before you extract
+it:
+
+```sh
+VER=$(curl -fsSL https://go.dev/VERSION?m=text | head -1) && curl -fsSL "https://mirrors.aliyun.com/golang/${VER}.linux-amd64.tar.gz" -o "/tmp/${VER}.tar.gz" && tar -tzf "/tmp/${VER}.tar.gz" >/dev/null && sudo rm -rf /usr/local/go && sudo tar -C /usr/local -xzf "/tmp/${VER}.tar.gz" && export PATH="$PATH:/usr/local/go/bin" && go version
+```
+
+Go 1.22 or newer is enough. A new shell needs the PATH line again. To keep it,
+write `export PATH=$PATH:/usr/local/go/bin` into `/etc/profile.d/go.sh`.
 
 ### 2. Build
 
