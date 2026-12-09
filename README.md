@@ -8,12 +8,8 @@ page, the JSON API and a live stream.
 
 ![Pulse, light theme](docs/screenshots/desktop-light.png)
 
-## Status
-
-- Done: the panel page, the collector, SQLite history, the JSON API, the live
-  stream, the login and the systemd unit.
-- Next: the page fetches from the API. Until that is done, the page draws
-  **sample data**. The screenshots show the page with that sample data.
+The page gets its numbers from the API and the live stream. Nothing is drawn
+from sample data.
 
 ## What it shows
 
@@ -49,7 +45,41 @@ Phone, 390 px:
 - The service needs about 16 MB of memory. It is one file, and it has no
   runtime to install.
 
-## Install on Ubuntu 22.04
+## Install
+
+One script does the work on Ubuntu 22.04 or Debian 12. It asks for the login
+name, the password and the port:
+
+```sh
+git clone https://github.com/TheNewMaGi/Pulse.git
+cd Pulse
+sudo bash install.sh
+```
+
+It installs Go if it is missing, builds the binary, creates the `pulse` user,
+writes `/etc/pulse/config.json`, installs the systemd unit and starts the
+service. At the end it prints the address and the port.
+
+Open `http://YOUR-SERVER-IP:PORT` and sign in. If a firewall is on, open the
+port:
+
+```sh
+sudo ufw allow 8090/tcp
+```
+
+### Update
+
+```sh
+sudo pulse-update
+```
+
+It pulls the newest code, builds it, replaces the page files and restarts the
+service. The config and the database stay as they are. If the command is
+missing, run `sudo bash update.sh` in the checkout.
+
+## Manual install on Ubuntu 22.04
+
+Use this if the script does not fit your server.
 
 The service runs as its own user. It listens on `0.0.0.0` and port `8090`, as
 set in `/etc/pulse/config.json`. The login page protects it. For HTTPS, put
@@ -245,6 +275,8 @@ web/index.html           the panel page
 docs/screenshots/        the images in this file
 config.example.json      settings
 pulse.service            systemd unit
+install.sh               the installer: asks for name, password and port
+update.sh                becomes /usr/local/bin/pulse-update
 ```
 
 ## If the service will not start

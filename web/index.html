@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Pulse – VPS monitor</title>
-<meta name="claude:search" content="A soft, airy server monitoring dashboard for a Linux VPS with big rounded pastel cards. It shows CPU, memory and swap usage, network throughput and hourly upload and download traffic as smooth line charts, with a time range picker and interface switcher. Uses sample data.">
+<meta name="description" content="Pulse - a small self-hosted monitor for one Linux VPS. Live CPU, memory, swap, network throughput and hourly traffic.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
 <style>
 :root{
@@ -84,7 +84,7 @@ h2{font-size:18px;font-weight:700;margin:0;letter-spacing:-.02em}
   <header>
     <div class="host">
       <div class="logo" aria-hidden="true">P</div>
-      <div><h1>vps-fra-01 <span class="live">Online</span></h1><div class="sub">Ubuntu 22.04 LTS, up 42 days 6 h, 4 vCPU</div></div>
+      <div><h1><span id="hostname">Pulse</span> <span class="live" id="live">Online</span></h1><div class="sub" id="sub">Loading…</div></div>
     </div>
     <div class="tools">
       <div class="seg" id="range" role="group" aria-label="Time range">
@@ -122,21 +122,38 @@ h2{font-size:18px;font-weight:700;margin:0;letter-spacing:-.02em}
 const $=s=>document.querySelector(s);
 const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 const RANGES={'1h':[60,60e3],'6h':[72,300e3],'24h':[96,900e3],'7d':[84,7200e3]};
-const IFACES={eth0:{addr:'203.0.113.24',k:1},ens4:{addr:'10.0.0.8',k:.35},wg0:{addr:'10.8.0.1',k:.12}};
-let range='24h',iface='eth0',charts=[];
+let range='24h',iface='',charts=[],D={};
 
-let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
-function walk(n,start,vol,min,max,drift=0){let v=start,o=[];for(let i=0;i<n;i++){v+=(rnd()-.5)*vol+drift*(start-v);v=Math.max(min,Math.min(max,v));o.push(v)}return o}
-function spiky(n,base,k){return walk(n,base,base*.9,base*.1,base*4,.15).map(v=>v*k)}
-function times(n,step){const now=Date.now();return Array.from({length:n},(_,i)=>now-(n-1-i)*step)}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const secs=t=>t*1000;
+const uptime=s=>{const d=Math.floor((s||0)/86400),h=Math.floor((s||0)%86400/3600);return d?`up ${d} days ${h} h`:`up ${h} h`};
+const fmtBps=b=>fmtRate((b||0)*8/1e6);
+const fmtBytes=b=>fmtMB((b||0)/1e6);
+const fmtGB=b=>(b/1073741824).toFixed(2)+' GB';
+const setText=(s,v)=>{const el=$(s);if(el)el.textContent=v};
+const pts=a=>a&&a.length?a:[{t:Math.round(Date.now()/1000),v:0},{t:Math.round(Date.now()/1000),v:0}];
+
+async function getJSON(url){
+  const r=await fetch(url,{headers:{Accept:'application/json'},credentials:'same-origin'});
+  if(r.status===401){location.href='/login';throw new Error('login')}
+  if(!r.ok){const e=await r.json().catch(()=>({}));throw new Error(e.error||('HTTP '+r.status))}
+  return r.json();
+}
+
+function offline(msg){
+  const l=$('#live');if(l){l.textContent='Offline';l.style.color='var(--up)'}
+  if(msg)setText('#sub',msg);
+}
 const fmtT=(t,r)=>{const d=new Date(t);return r==='7d'?d.toLocaleDateString('en',{weekday:'short'})+' '+d.getHours()+':00':d.toLocaleTimeString('en',{hour:'2-digit',minute:'2-digit',hour12:false})}
 const fmtRate=v=>v>=1?v.toFixed(1)+' Mbps':(v*1000).toFixed(0)+' kbps';
 const fmtMB=v=>v>=1000?(v/1000).toFixed(2)+' GB':v.toFixed(0)+' MB';
 function niceMax(v){const p=Math.pow(10,Math.floor(Math.log10(v))),f=v/p;return(f<=1.5?1.5:f<=2?2:f<=3?3:f<=5?5:10)*p}
 
 function draw(c){
+  if(!c.t||c.t.length<2)return;
   const el=c.el,w=el.clientWidth,h=c.smallH&&innerWidth<=560?c.smallH:c.h,bl=c.bleed,pt=14,pb=bl?0:26,px=bl?0:4;
-  const max=c.max||niceMax(Math.max(...c.series.flatMap(s=>s.d))*1.1);
+  const peak=Math.max(0,...c.series.flatMap(s=>s.d));
+  const max=c.max||niceMax(Math.max(peak*1.1,1));
   const X=i=>px+i*(w-2*px)/(c.t.length-1),Y=v=>pt+(h-pt-pb)*(1-v/max);
   let s=`<svg viewBox="0 0 ${w} ${h}" height="${h}" role="img" aria-label="${c.name} chart"><defs>`;
   c.series.forEach((r,k)=>s+=`<linearGradient id="g${c.id}${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${css(r.c)}" stop-opacity="${bl?.45:.3}"/><stop offset="1" stop-color="${css(r.c)}" stop-opacity="0"/></linearGradient>`);
@@ -165,39 +182,124 @@ function draw(c){
     tip.style.left=Math.max(0,Math.min(rc.width-tw,X(i)*sc-tw/2))+'px';
   };
   const out=()=>{tip.style.display='none';cl.style.display='none';el.querySelectorAll('circle').forEach(d=>d.style.display='none')};
-  svg.addEventListener('pointermove',move);svg.addEventListener('pointerdown',move);svg.addEventListener('pointerleave',out);
+  c.hover=false;
+  svg.addEventListener('pointerenter',()=>{c.hover=true});
+  svg.addEventListener('pointermove',move);svg.addEventListener('pointerdown',move);
+  svg.addEventListener('pointerleave',()=>{c.hover=false;out()});
 }
 function mount(el,cfg){const c={el,id:charts.length,...cfg};charts.push(c);draw(c)}
 
-function build(){
-  charts=[];const [n,step]=RANGES[range],t=times(n,step);seed=11;
-  const cpu=walk(n,34,14,3,96,.08),ram=walk(n,58,3,20,92,.03),swap=walk(n,14,1.4,0,60,.03);
-  const defs=[
-    {k:'cpu',name:'CPU',c:'--cpu',d:cpu,sub:'4 vCPU, load 0.62 / 0.48 / 0.41'},
-    {k:'ram',name:'Memory',c:'--ram',d:ram,sub:(ram.at(-1)*.08).toFixed(2)+' of 8 GB in use'},
-    {k:'swap',name:'Swap',c:'--swap',d:swap,sub:(swap.at(-1)*.02).toFixed(2)+' of 2 GB in use'}];
-  $('#res').innerHTML=defs.map(d=>{const v=d.d.at(-1);return `<section class="card res" style="--a:var(${d.c})"><div class="lbl"><i></i>${d.name}</div>
-  <div class="big">${v.toFixed(1)}<small>%</small></div><div class="sub2">${d.sub}</div>
-  <div class="pill"><b style="width:${v}%"></b></div><div class="bleed"><div class="chart" id="c-${d.k}"></div></div></section>`}).join('');
-  defs.forEach(d=>mount($('#c-'+d.k),{name:d.name,t,r:range,max:100,h:120,smallH:82,bleed:true,series:[{n:d.name,c:d.c,d:d.d}],vfmt:v=>v.toFixed(1)+'%'}));
+function resCard(d,v,sub){
+  const p=Math.min(100,Math.max(0,v||0));
+  return `<section class="card res" style="--a:var(${d.c})"><div class="lbl"><i></i>${d.name}</div>
+  <div class="big" id="v-${d.k}">${(v||0).toFixed(1)}<small>%</small></div><div class="sub2" id="s-${d.k}">${esc(sub)}</div>
+  <div class="pill"><b id="p-${d.k}" style="width:${p}%"></b></div><div class="bleed"><div class="chart" id="c-${d.k}"></div></div></section>`;
+}
 
-  const k=IFACES[iface].k,down=spiky(n,6,k),up=spiky(n,2.4,k);
-  mount($('#c-thru'),{name:'Throughput',t,r:range,series:[{n:'Download',c:'--down',d:down},{n:'Upload',c:'--up',d:up}],area:true,yfmt:v=>(v>=10?Math.round(v):v.toFixed(1))+' Mbps',vfmt:fmtRate,h:240});
-  const ht=times(24,36e5),hd=spiky(24,1800,k),hu=spiky(24,600,k);
+function render(){
+  charts=[];
+  const sys=D.system||{},ov=D.overview||{},lat=ov.latest||{cpu:0,ram:0,swap:0,load:[0,0,0]};
+  const mem=sys.mem||{used:0,total:0},swp=sys.swap||{used:0,total:0};
+  const load=(lat.load&&lat.load.length?lat.load:[0,0,0]).map(v=>(v||0).toFixed(2)).join(' / ');
+  $('#hostname').textContent=sys.hostname||'Pulse';
+  const l=$('#live');if(l){l.textContent='Online';l.style.color='var(--ok)'}
+  setText('#sub',[sys.os||'',uptime(sys.uptime_seconds),sys.cores?sys.cores+' vCPU':''].filter(Boolean).join(', ')||'Pulse VPS monitor');
+  const defs=[
+    {k:'cpu',name:'CPU',c:'--cpu',sub:`${sys.cores||0} vCPU, load ${load}`},
+    {k:'ram',name:'Memory',c:'--ram',sub:mem.total?`${fmtGB(mem.used)} of ${fmtGB(mem.total)} in use`:'no data yet'},
+    {k:'swap',name:'Swap',c:'--swap',sub:swp.total?`${fmtGB(swp.used)} of ${fmtGB(swp.total)} in use`:(sys.swap?'no swap':'no data yet')}];
+  $('#res').innerHTML=defs.map(d=>resCard(d,Number(lat[d.k]||0),d.sub)).join('');
+  defs.forEach(d=>{
+    const p=pts(ov.series&&ov.series[d.k]);
+    mount($('#c-'+d.k),{name:d.name,t:p.map(x=>secs(x.t)),r:range,max:100,h:120,smallH:82,bleed:true,series:[{n:d.name,c:d.c,d:p.map(x=>x.v)}],vfmt:v=>v.toFixed(1)+'%',resKey:d.k});
+  });
+  renderNet();
+  renderSide();
+}
+
+function renderNet(){
+  const n=D.net;
+  if(!n){
+    $('#nstats').innerHTML='';
+    $('#c-thru').innerHTML='<div class="sub2" style="padding:14px 0 24px">No interface found on this host.</div>';
+    $('#c-hour').innerHTML='<div class="sub2" style="padding:14px 0 24px">No traffic recorded yet.</div>';
+    return;
+  }
+  const rx=pts(n.series&&n.series.rx),tx=pts(n.series&&n.series.tx);
+  mount($('#c-thru'),{name:'Throughput',t:rx.map(p=>secs(p.t)),r:range,series:[{n:'Download',c:'--down',d:rx.map(p=>p.v)},{n:'Upload',c:'--up',d:tx.map(p=>p.v)}],area:true,yfmt:v=>fmtRate(v),vfmt:fmtRate,h:240,netKey:'thru'});
+  const hs=(D.hourly&&D.hourly.hours)||[],ht=hs.map(h=>secs(h.t)),hd=hs.map(h=>h.rx_mb),hu=hs.map(h=>h.tx_mb);
   mount($('#c-hour'),{name:'Traffic per hour',t:ht,r:'24h',series:[{n:'Download',c:'--down',d:hd},{n:'Upload',c:'--up',d:hu}],area:true,yfmt:v=>v>=1000?(v/1000).toFixed(1)+' GB':Math.round(v)+' MB',vfmt:fmtMB,h:260});
-  const sum=a=>a.reduce((x,y)=>x+y,0);
-  $('#nstats').innerHTML=[['Download now',fmtRate(down.at(-1)),'--down'],['Upload now',fmtRate(up.at(-1)),'--up'],['Downloaded, 24 h',fmtMB(sum(hd)),'--down'],['Uploaded, 24 h',fmtMB(sum(hu)),'--up']]
-   .map(s=>`<div class="stat" style="--a:var(${s[2]})"><div class="sub2">${s[0]}</div><div class="v">${s[1]}</div></div>`).join('');
+  const now=n.now||{},tot=n.totals_24h||{};
+  $('#nstats').innerHTML=[['Download now',fmtBps(now.rx_bps),'--down','dl'],['Upload now',fmtBps(now.tx_bps),'--up','ul'],['Downloaded, 24 h',fmtBytes(tot.rx_bytes),'--down',null],['Uploaded, 24 h',fmtBytes(tot.tx_bytes),'--up',null]]
+   .map(s=>`<div class="stat" style="--a:var(${s[2]})"><div class="sub2">${s[0]}</div><div class="v"${s[3]?` id="n-${s[3]}"`:''}>${s[1]}</div></div>`).join('');
 }
-function side(){
-  $('#list').innerHTML=Object.entries(IFACES).map(([n,o])=>`<div class="row"><div><b>${n}</b><span class="sub2">${o.addr}</span></div><div class="rates"><span>↓ ${fmtRate(5.2*o.k)}</span><br><span>↑ ${fmtRate(1.9*o.k)}</span></div></div>`).join('');
-  $('#ifaces').innerHTML=Object.keys(IFACES).map(n=>`<button aria-pressed="${n===iface}" data-i="${n}">${n}</button>`).join('');
+
+function renderSide(){
+  const list=D.ifaces||[];
+  $('#list').innerHTML=list.length?list.map(o=>`<div class="row"><div><b>${esc(o.name)}</b><span class="sub2">${esc(o.ipv4||'no address')}</span></div><div class="rates"><span>↓ ${fmtBps(o.rx_bps)}</span><br><span>↑ ${fmtBps(o.tx_bps)}</span></div></div>`).join('')
+    :'<div class="row"><div><b>None</b><span class="sub2">no interface found</span></div></div>';
+  $('#ifaces').innerHTML=list.map(o=>`<button aria-pressed="${o.name===iface}" data-i="${esc(o.name)}">${esc(o.name)}</button>`).join('');
 }
-$('#range').onclick=e=>{const b=e.target.closest('button');if(!b)return;range=b.dataset.r;document.querySelectorAll('#range button').forEach(x=>x.setAttribute('aria-pressed',x===b));build()};
-$('#ifaces').onclick=e=>{const b=e.target.closest('button');if(!b)return;iface=b.dataset.i;side();build()};
-$('#theme').onclick=()=>{const d=document.documentElement,dark=d.dataset.theme?d.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;d.dataset.theme=dark?'light':'dark';build()};
+
+// Newest bucket takes the live value, so the last point of each chart moves in
+// real time without inventing history.
+function bump(c,vals){
+  c.series.forEach((r,i)=>{if(r.d.length)r.d[r.d.length-1]=vals[i]||0});
+}
+
+function liveSample(s){
+  const lat=D.overview&&D.overview.latest;
+  if(lat){lat.cpu=s.cpu;lat.ram=s.ram;lat.swap=s.swap;lat.load=[s.load1,s.load5,s.load15]}
+  ['cpu','ram','swap'].forEach(k=>{
+    const v=Math.max(0,Math.min(100,Number(s[k])||0));
+    const num=$('#v-'+k),pill=$('#p-'+k);
+    if(num&&num.firstChild)num.firstChild.nodeValue=v.toFixed(1);
+    if(pill)pill.style.width=v+'%';
+  });
+  const sys=D.system||{},mem=sys.mem,swp=sys.swap;
+  if(mem&&mem.total)setText('#s-ram',`${fmtGB(mem.total*(s.ram||0)/100)} of ${fmtGB(mem.total)} in use`);
+  if(swp&&swp.total)setText('#s-swap',`${fmtGB(swp.total*(s.swap||0)/100)} of ${fmtGB(swp.total)} in use`);
+  setText('#s-cpu',`${sys.cores||0} vCPU, load ${(s.load1||0).toFixed(2)} / ${(s.load5||0).toFixed(2)} / ${(s.load15||0).toFixed(2)}`);
+  const rate=iface&&s.net?s.net[iface]:null;
+  if(rate){setText('#n-dl',fmtBps(rate.rx_bps));setText('#n-ul',fmtBps(rate.tx_bps))}
+  charts.forEach(c=>{
+    if(c.resKey)bump(c,[s[c.resKey]||0]);
+    else if(c.netKey==='thru'&&rate)bump(c,[(rate.rx_bps||0)*8/1e6,(rate.tx_bps||0)*8/1e6]);
+  });
+  if(!document.hidden&&!charts.some(c=>c.hover))charts.forEach(draw);
+}
+
+async function loadAll(){
+  try{
+    const [system,overview,ifaces]=await Promise.all([getJSON('/api/system'),getJSON('/api/overview?range='+range),getJSON('/api/interfaces')]);
+    D.system=system;D.overview=overview;D.ifaces=ifaces;
+    if(!ifaces.length)iface='';
+    else if(!iface||!ifaces.some(i=>i.name===iface))iface=ifaces[0].name;
+    if(iface){
+      const [net,hourly]=await Promise.all([getJSON('/api/network?range='+range+'&iface='+encodeURIComponent(iface)),getJSON('/api/traffic/hourly?iface='+encodeURIComponent(iface))]);
+      D.net=net;D.hourly=hourly;
+    }else{D.net=null;D.hourly=null}
+    render();
+  }catch(e){
+    if(e.message!=='login')offline('Cannot read data from the server: '+e.message);
+  }
+}
+
+function stream(){
+  const es=new EventSource('/api/stream');
+  es.addEventListener('sample',e=>{try{liveSample(JSON.parse(e.data))}catch(_){}});
+  es.addEventListener('open',()=>{const l=$('#live');if(l){l.textContent='Online';l.style.color='var(--ok)'}});
+  es.addEventListener('error',()=>offline());
+}
+
+$('#range').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.r===range)return;range=b.dataset.r;document.querySelectorAll('#range button').forEach(x=>x.setAttribute('aria-pressed',x===b));loadAll()};
+$('#ifaces').onclick=e=>{const b=e.target.closest('button');if(!b)return;iface=b.dataset.i;renderSide();loadAll()};
+$('#theme').onclick=()=>{const d=document.documentElement,dark=d.dataset.theme?d.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;d.dataset.theme=dark?'light':'dark';charts.forEach(draw)};
 let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>charts.forEach(draw),80)});
-side();build();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadAll()});
+
+loadAll().then(stream);
+setInterval(()=>{if(!document.hidden&&!charts.some(c=>c.hover))loadAll()},30000);
 </script>
 </body>
 </html>
