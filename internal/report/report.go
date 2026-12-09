@@ -12,23 +12,25 @@ import (
 
 // Data is everything the summary shows.
 type Data struct {
-	Host     string
-	Sample   collect.Sample
-	Iface    string
-	RxNow    float64 // bytes per second
-	TxNow    float64
-	Rx24     float64 // bytes
-	Tx24     float64
-	MemUsed  float64
-	MemTotal float64
-	SwapUsed float64
+	Host      string
+	Sample    collect.Sample
+	Iface     string
+	RxNow     float64 // bytes per second
+	TxNow     float64
+	Rx24      float64 // bytes
+	Tx24      float64
+	MemUsed   float64
+	MemTotal  float64
+	SwapUsed  float64
 	SwapTotal float64
-	Disk     collect.Disk
-	Uptime   time.Duration
+	Disk      collect.Disk
+	Uptime    time.Duration
 }
 
 // Collect reads the newest values. A nil store just skips the 24 hour totals.
-func Collect(host string, col *collect.Collector, st *store.Store) Data {
+// want is the interface from the settings; an empty or unknown name falls back
+// to the busiest interface.
+func Collect(host, want string, col *collect.Collector, st *store.Store) Data {
 	d := Data{Host: host}
 	if smp, ok := col.Last(); ok {
 		d.Sample = smp
@@ -37,20 +39,31 @@ func Collect(host string, col *collect.Collector, st *store.Store) Data {
 	d.Disk, _ = collect.DiskUsage()
 	d.Uptime = collect.Uptime()
 
-	// Use the busiest interface, so the line is not a quiet one.
-	for _, ifc := range col.Interfaces() {
-		rate, ok := d.Sample.Net[ifc.Name]
-		if !ok {
+	ifaces := col.Interfaces()
+	// Use the interface from the settings when the host has it.
+	for _, ifc := range ifaces {
+		if ifc.Name != want {
 			continue
 		}
-		if d.Iface == "" || rate.RxBps+rate.TxBps > d.RxNow+d.TxNow {
-			d.Iface, d.RxNow, d.TxNow = ifc.Name, rate.RxBps, rate.TxBps
+		if rate, ok := d.Sample.Net[want]; ok {
+			d.Iface, d.RxNow, d.TxNow = want, rate.RxBps, rate.TxBps
+		}
+		break
+	}
+	// Otherwise use the busiest interface, so the line is not a quiet one.
+	if d.Iface == "" {
+		for _, ifc := range ifaces {
+			rate, ok := d.Sample.Net[ifc.Name]
+			if !ok {
+				continue
+			}
+			if d.Iface == "" || rate.RxBps+rate.TxBps > d.RxNow+d.TxNow {
+				d.Iface, d.RxNow, d.TxNow = ifc.Name, rate.RxBps, rate.TxBps
+			}
 		}
 	}
-	if d.Iface == "" {
-		if ifcs := col.Interfaces(); len(ifcs) > 0 {
-			d.Iface = ifcs[0].Name
-		}
+	if d.Iface == "" && len(ifaces) > 0 {
+		d.Iface = ifaces[0].Name
 	}
 	if st != nil && d.Iface != "" {
 		if rx, tx, err := st.Totals(d.Iface, time.Now().Unix()-86400); err == nil {
@@ -60,35 +73,35 @@ func Collect(host string, col *collect.Collector, st *store.Store) Data {
 	return d
 }
 
-// Text returns the message body: a few plain lines, no markup.
+// Text returns the message body: a few short lines with an icon on each one.
 func Text(d Data) string {
 	var b strings.Builder
-	b.WriteString("Pulse — " + d.Host + "\n")
+	b.WriteString("🖥️ Pulse — " + d.Host + "\n")
 
 	if d.Sample.TS > 0 {
-		fmt.Fprintf(&b, "CPU %.1f%% · load %.2f / %.2f / %.2f\n",
+		fmt.Fprintf(&b, "🔥 CPU %.1f%% · load %.2f / %.2f / %.2f\n",
 			d.Sample.CPU, d.Sample.Load1, d.Sample.Load5, d.Sample.Load15)
 	}
 	if d.MemTotal > 0 {
-		fmt.Fprintf(&b, "Memory %.1f%% (%s of %s)\n",
+		fmt.Fprintf(&b, "🧠 Memory %.1f%% (%s of %s)\n",
 			100*d.MemUsed/d.MemTotal, gb(d.MemUsed), gb(d.MemTotal))
 	}
 	if d.SwapTotal > 0 {
-		fmt.Fprintf(&b, "Swap %.1f%% (%s of %s)\n",
+		fmt.Fprintf(&b, "💧 Swap %.1f%% (%s of %s)\n",
 			100*d.SwapUsed/d.SwapTotal, gb(d.SwapUsed), gb(d.SwapTotal))
 	}
 	if d.Disk.TotalBytes > 0 {
-		fmt.Fprintf(&b, "Disk %.1f%% (%s of %s, free %s)\n",
+		fmt.Fprintf(&b, "💾 Disk %.1f%% (%s of %s, free %s)\n",
 			d.Disk.Percent, gb(d.Disk.UsedBytes), gb(d.Disk.TotalBytes),
 			gb(d.Disk.TotalBytes-d.Disk.UsedBytes))
 	}
 	if d.Iface != "" {
-		fmt.Fprintf(&b, "%s ↓ %s ↑ %s\n", d.Iface, rate(d.RxNow), rate(d.TxNow))
+		fmt.Fprintf(&b, "🌐 %s ↓ %s ↑ %s\n", d.Iface, rate(d.RxNow), rate(d.TxNow))
 		if d.Rx24 > 0 || d.Tx24 > 0 {
-			fmt.Fprintf(&b, "24 h ↓ %s ↑ %s\n", size(d.Rx24), size(d.Tx24))
+			fmt.Fprintf(&b, "📊 24 h ↓ %s ↑ %s\n", size(d.Rx24), size(d.Tx24))
 		}
 	}
-	fmt.Fprintf(&b, "Up %s\n", uptime(d.Uptime))
+	fmt.Fprintf(&b, "⏱️ Up %s\n", uptime(d.Uptime))
 	return b.String()
 }
 

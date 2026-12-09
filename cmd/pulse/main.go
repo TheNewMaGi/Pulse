@@ -173,7 +173,7 @@ func telegramLoop(ctx context.Context, cs *config.Store, st *store.Store, col *c
 				continue
 			}
 			last = now
-			text := report.Text(report.Collect(host, col, st))
+			text := report.Text(report.Collect(host, cs.Get().Interface, col, st))
 			go func() {
 				sendCtx, cancel := context.WithTimeout(ctx, 25*time.Second)
 				defer cancel()

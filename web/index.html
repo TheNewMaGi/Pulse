@@ -24,17 +24,17 @@ html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 "Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
 .wrap{max-width:1180px;margin:0 auto;padding:36px 28px 56px}
 header{display:flex;flex-wrap:wrap;gap:18px 24px;align-items:center;justify-content:space-between;margin-bottom:32px}
-.host{display:flex;align-items:center;gap:16px;min-width:0}
+.host{min-width:0}.dot{display:inline-block;width:10px;height:10px;margin-right:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 5px color-mix(in srgb,var(--ok) 20%,transparent);flex:none}.addr{display:none}
 .logo{width:48px;height:48px;border-radius:16px;background:linear-gradient(135deg,var(--cpu),var(--ram));display:grid;place-items:center;color:#fff;font-weight:700;font-size:20px;flex:none}
 h1{font-size:22px;font-weight:700;margin:0;letter-spacing:-.02em;display:flex;align-items:center;gap:10px}
-.live{font-size:12px;font-weight:600;color:var(--ok);background:color-mix(in srgb,var(--ok) 15%,transparent);padding:2px 10px;border-radius:99px}
-.sub{color:var(--muted);font-size:13.5px}
+.live{font-size:12px;font-weight:600;color:var(--ok);background:color-mix(in srgb,var(--ok) 15%,transparent);padding:2px 10px;border-radius:99px;flex:none}
+.sub{color:var(--muted);font-size:13.5px;margin:4px 0 0}
 .tools{display:flex;gap:12px;align-items:center}
 .seg{display:inline-flex;background:var(--surface);border-radius:99px;padding:5px;box-shadow:var(--shadow);gap:2px}
-.seg button{border:0;background:none;color:var(--muted);font:inherit;font-size:13.5px;font-weight:600;padding:7px 16px;border-radius:99px;cursor:pointer;transition:background .2s,color .2s}
+.seg button{border:0;background:none;color:var(--muted);font:inherit;font-size:13.5px;font-weight:600;padding:7px 16px;border-radius:99px;cursor:pointer;transition:background .2s,color .2s;white-space:nowrap}
 .seg button[aria-pressed="true"]{background:var(--text);color:var(--surface)}
-button:focus-visible{outline:2px solid var(--cpu);outline-offset:2px}
-.icon{width:44px;height:44px;border-radius:50%;border:0;background:var(--surface);color:var(--text);cursor:pointer;font-size:17px;box-shadow:var(--shadow)}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--cpu);outline-offset:2px}
+.icon{display:grid;place-items:center;padding:0;width:44px;height:44px;border-radius:50%;border:0;background:var(--surface);color:var(--text);cursor:pointer;box-shadow:var(--shadow);transition:transform .15s}.icon:hover{transform:translateY(-1px)}
 .bento{display:grid;grid-template-columns:repeat(6,1fr);gap:24px}
 .card{background:var(--surface);border-radius:30px;padding:28px;box-shadow:var(--shadow);min-width:0;overflow:hidden}
 .res{grid-column:span 2;padding-bottom:0;background:linear-gradient(180deg,color-mix(in srgb,var(--a) 13%,var(--surface)),var(--surface) 75%)}
@@ -53,75 +53,126 @@ button:focus-visible{outline:2px solid var(--cpu);outline-offset:2px}
 .chart svg{display:block;width:100%;overflow:visible}
 .tip{position:absolute;top:-6px;pointer-events:none;background:var(--text);color:var(--surface);font-size:12.5px;padding:9px 13px;border-radius:14px;white-space:nowrap;display:none;z-index:3;line-height:1.55;box-shadow:0 8px 24px -8px rgba(0,0,0,.4)}
 .nethead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px;margin-bottom:24px}
+.nethead .tools{flex-wrap:wrap;justify-content:flex-end;min-width:0}
+#ifaces{flex-wrap:wrap;min-width:0}
 h2{font-size:18px;font-weight:700;margin:0;letter-spacing:-.02em}
 .seg.in{background:var(--soft);box-shadow:none}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:28px}
-.stat{background:color-mix(in srgb,var(--a) 11%,var(--surface));border-radius:22px;padding:18px 20px}
-.stat .v{font-size:26px;font-weight:700;letter-spacing:-.03em;margin-top:6px;font-variant-numeric:tabular-nums}
+.stat{background:color-mix(in srgb,var(--a) 11%,var(--surface));border-radius:22px;padding:18px 20px;min-width:0}
+.stat .v{font-size:26px;font-weight:700;letter-spacing:-.03em;margin-top:6px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .legend{display:flex;gap:18px;font-size:13px;color:var(--muted);font-weight:500}
 .legend span{display:flex;align-items:center;gap:8px}
 .legend i{width:10px;height:10px;border-radius:50%}
 .cardhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px;gap:10px;flex-wrap:wrap}
-.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 18px;background:var(--soft);border-radius:20px;margin-top:12px}
-.row b{display:block;font-size:15px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 18px;background:var(--soft);border-radius:20px;margin-top:12px;min-width:0}
+.row b{display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis}
 .row .sub2{font-size:12.5px}
-.rates{text-align:right;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.6}
+.rates{text-align:right;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.6;white-space:nowrap}
 .rates span:first-child{color:var(--down)}.rates span:last-child{color:var(--up)}
-.disk{grid-column:span 2}.proc{grid-column:span 4}
-.dstat{grid-template-columns:1fr 1fr;margin:18px 0 0;gap:12px}
-.dstat .stat{padding:12px 14px;border-radius:16px}
-.dstat .v{font-size:18px}
-.prow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 16px;background:var(--soft);border-radius:16px;margin-top:10px}
-.prow .nm{font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:58%}
-.prow .num{font-size:13px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
-.prow .num b{color:var(--text);font-weight:600}
-.live[data-state="stale"]{color:var(--swap);background:color-mix(in srgb,var(--swap) 15%,transparent)}
-.num-anim{will-change:contents}
-/* settings view */
-.set{grid-column:span 3}.set.wide{grid-column:span 6}
-.note{margin:0 0 6px;max-width:56ch}
-.field{display:block;margin-top:14px}
-.field>span{display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin-bottom:6px}
-.field input{width:100%;border:0;background:var(--soft);color:var(--text);font:inherit;font-size:14.5px;padding:12px 14px;border-radius:14px;min-width:0}
-.field input:focus{outline:2px solid var(--cpu);outline-offset:1px}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
-.btns{display:flex;align-items:center;gap:10px;margin-top:20px;flex-wrap:wrap;min-height:36px}
-.btn{border:0;background:var(--text);color:var(--surface);font:inherit;font-size:13.5px;font-weight:600;padding:10px 18px;border-radius:99px;cursor:pointer;transition:opacity .2s}
-.btn.ghost{background:var(--soft);color:var(--text)}
-.btn:disabled{opacity:.55;cursor:default}
-.msg{font-size:12.5px;font-weight:600;color:var(--muted);overflow-wrap:anywhere}
+.icon.on{background:var(--text);color:var(--surface)}
+#set{display:none;grid-template-columns:1fr 1fr;gap:24px}
+body[data-page="settings"] #set{display:grid}
+body[data-page="settings"] #dash,body[data-page="settings"] #range{display:none}
+.ptitle{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.ptitle h2{font-size:28px;letter-spacing:-.03em}
+.back{display:inline-flex;align-items:center;gap:8px;background:var(--surface);color:var(--text);text-decoration:none;font-weight:600;font-size:14px;padding:10px 18px;border-radius:99px;box-shadow:var(--shadow);border:0;cursor:pointer;font-family:inherit}
+.sc{display:flex;flex-direction:column;gap:18px}
+.sc .hd{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.badge{font-size:12px;font-weight:600;padding:4px 12px;border-radius:99px;color:var(--muted);background:var(--soft);white-space:nowrap}
+.badge.ok{color:var(--down);background:color-mix(in srgb,var(--down) 16%,transparent)}
+.hint{color:var(--muted);font-size:13.5px;margin:-6px 0 0}
+.fld{display:flex;flex-direction:column;gap:8px;min-width:0}
+.fld label{font-size:13px;font-weight:600}
+.f2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.in{width:100%;font:inherit;font-size:15px;color:var(--text);background:var(--soft);border:2px solid transparent;border-radius:16px;padding:13px 16px;outline:0;transition:border-color .15s,background .15s;min-width:0}
+.in::placeholder{color:var(--muted);opacity:.7}
+.in:focus{border-color:var(--cpu);background:var(--surface)}
+.err{color:var(--up);font-size:12.5px}.err:empty{display:none}
+.msg{color:var(--muted);font-size:12.5px;font-weight:600;overflow-wrap:anywhere}
 .msg.ok{color:var(--ok)}.msg.err{color:var(--up)}
-.check{display:flex;align-items:center;gap:10px;margin-top:18px;font-size:14px;cursor:pointer}
-.check input{width:18px;height:18px;accent-color:var(--cpu);flex:none}
-.tag{font-size:11.5px;font-weight:600;color:var(--muted);background:var(--soft);padding:4px 10px;border-radius:99px}
-.tag.on{color:var(--ok);background:color-mix(in srgb,var(--ok) 15%,transparent)}
-.info{margin-top:6px}
-.info>div{display:flex;justify-content:space-between;gap:18px;padding:11px 0;border-top:1px solid var(--grid);font-size:13.5px}
-.info>div:first-child{border-top:0}
-.info b{font-weight:600;text-align:right;overflow-wrap:anywhere}
-body.cfg #range{display:none}
-#cfg[aria-pressed="true"]{background:var(--text);color:var(--surface)}
-[hidden]{display:none!important}
-@media (max-width:980px){.res,.disk,.proc{grid-column:span 6}.hour,.ifs{grid-column:span 6}.stats{grid-template-columns:1fr 1fr}.set{grid-column:span 6}}
+.acts{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:auto;padding-top:4px}
+.btn{font:inherit;font-size:14px;font-weight:600;border:0;border-radius:99px;padding:11px 24px;cursor:pointer;background:var(--text);color:var(--surface);transition:transform .15s}
+.btn:hover{transform:translateY(-1px)}.btn.alt{background:var(--soft);color:var(--text)}
+.btn:disabled{opacity:.55;cursor:default;transform:none}
+.sw{display:flex;align-items:center;gap:14px;cursor:pointer;font-size:14.5px;font-weight:500;position:relative}
+.sw input{position:absolute;opacity:0;width:0;height:0}
+.sw .tr{width:46px;height:28px;border-radius:99px;background:var(--grid);position:relative;flex:none;transition:background .2s}
+.sw .tr::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.2);transition:transform .2s}
+.sw input:checked+.tr{background:var(--down)}.sw input:checked+.tr::after{transform:translateX(18px)}
+.sw input:focus-visible+.tr{outline:2px solid var(--cpu);outline-offset:2px}
+.srv{grid-column:1/-1}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:0}
+.kv div{background:var(--soft);border-radius:20px;padding:14px 18px;min-width:0}
+.kv dt{color:var(--muted);font-size:12.5px}.kv dd{margin:2px 0 0;font-weight:600;font-size:15px;overflow-wrap:anywhere}
+@media (max-width:860px){#set{grid-template-columns:1fr}}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);background:var(--text);color:var(--surface);padding:12px 20px;border-radius:99px;font-size:14px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:30;white-space:nowrap}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+@keyframes up{from{opacity:0;transform:translateY(12px)}}
+.bento>.card{animation:up .55s cubic-bezier(.2,.7,.2,1) both}
+.bento>.card:nth-child(3){animation-delay:.06s}.bento>.card:nth-child(4){animation-delay:.12s}.bento>.card:nth-child(5){animation-delay:.18s}.bento>.card:nth-child(6){animation-delay:.24s}
+.disk{grid-column:span 2;display:grid;gap:18px;align-content:start;grid-template-areas:"l" "i" "t";background:linear-gradient(180deg,color-mix(in srgb,var(--a) 13%,var(--surface)),var(--surface) 75%)}
+.disk .lbl{grid-area:l}.dkinfo{grid-area:i}.dkinfo .big{margin:0 0 8px}.dkinfo .pill{margin:16px 0 0}
+.dktiles{grid-area:t;display:grid;grid-template-columns:1fr 1fr;gap:12px}.ring{grid-area:r;display:none}
+.tile{background:color-mix(in srgb,var(--a) 14%,var(--surface));border-radius:20px;padding:14px 16px;min-width:0}
+.tile span{display:block;color:var(--muted);font-size:12.5px}.tile b{font-size:19px;letter-spacing:-.02em}
+.procs{grid-column:span 4}
+.phead,.prow{display:grid;grid-template-columns:1fr 78px 78px;align-items:center;gap:8px}
+.phead{color:var(--muted);font-size:12.5px;font-weight:600;padding:0 18px;margin:18px 0 0}
+.phead button{font:inherit;font-weight:600;color:inherit;background:none;border:0;cursor:pointer;text-align:right;padding:6px 0}
+.phead button[aria-pressed="true"]{color:var(--text)}
+.prow{background:var(--soft);border-radius:18px;padding:13px 18px;margin-top:8px}
+.pn{min-width:0}.pn b{font-size:14.5px;font-weight:600;display:block;overflow:hidden;text-overflow:ellipsis}
+.pb{height:4px;border-radius:4px;background:var(--grid);margin-top:8px;overflow:hidden}.pb i{display:block;height:100%;border-radius:4px;transition:width .4s}
+.pv{text-align:right;font-weight:700;font-size:14px;font-variant-numeric:tabular-nums}.pv.dim{color:var(--muted);font-weight:500}
+@media (min-width:561px) and (max-width:980px){.disk,.procs{grid-column:span 6}.disk{grid-template-columns:1fr 1fr;grid-template-areas:"l l" "i t";align-items:end}.dktiles{grid-template-columns:1fr}.res{grid-column:span 6}.hour,.ifs{grid-column:span 6}.stats{grid-template-columns:1fr 1fr}}
+#res{display:contents}.mob{display:none}
 @media (max-width:560px){
-  .wrap{padding:24px 16px 40px}.bento{gap:16px}header{margin-bottom:24px}
-  .card{border-radius:26px;padding:22px}.bleed{margin:0 -22px}.big{font-size:46px;margin:12px 0 6px}
-  .pill{margin:14px 0 16px}
-  .tools,.tools .seg{width:100%}.tools .seg{flex:1}.tools .seg button{flex:1;padding:8px 0}
-  .stats{gap:12px}.stat{padding:14px 16px;border-radius:18px}.stat .v{font-size:21px}
-  .nethead .seg{width:100%}.nethead .seg button{flex:1;padding:8px 0}
-  .grid2{grid-template-columns:1fr}
+  .mob{display:block}#res{display:none}
+  .wrap{padding:18px 14px 36px}
+  header{gap:14px 10px;margin-bottom:20px}
+  .host{flex:1}
+  .logo{width:42px;height:42px;border-radius:14px;font-size:18px}
+  h1{font-size:18px}.live{font-size:11px;padding:1px 8px}
+  #hostname{max-width:42vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sub{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tools{display:contents}
+  .icon{order:2;width:42px;height:42px}
+  #range{order:3;width:100%}#range button{flex:1;padding:9px 0}
+  .bento{gap:14px}
+  .card{border-radius:26px;padding:20px}.bleed{margin:0 -20px}
+  .big{font-size:44px;margin:4px 0 6px}.pill{margin:14px 0 18px}
+  .tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:22px}
+  .tab{font:inherit;color:var(--text);text-align:left;border:2px solid transparent;border-radius:18px;padding:12px 12px 10px;background:color-mix(in srgb,var(--a) 14%,var(--surface));cursor:pointer;display:flex;flex-direction:column;gap:6px;min-width:0}
+  .tab .lbl{font-size:12.5px;gap:6px}.tab .lbl i{width:8px;height:8px}
+  .tab b{font-size:22px;letter-spacing:-.03em;font-weight:700}.tab b small{font-size:12px;color:var(--muted);margin-left:1px}
+  .tab[aria-pressed="true"]{border-color:var(--a);background:var(--surface)}
+  .nethead{flex-direction:column;align-items:stretch;gap:12px;margin-bottom:16px}
+  .nethead .tools{display:flex;gap:8px}
+  #ifaces{overflow-x:auto;scrollbar-width:none}#ifaces button{flex:1 0 auto;padding:8px 14px}
+  #unit button{padding:8px 10px;font-size:12.5px}
+  .stats{gap:10px;margin-bottom:22px}.stat{padding:14px;border-radius:18px}.stat .sub2{font-size:12px}.stat .v{font-size:19px;margin-top:4px}
+  .net .chart,.hour .chart{margin:0 -20px;width:calc(100% + 40px)}
+  .cardhead{margin-bottom:14px}.legend{gap:12px;font-size:12px}
+  .ifs{display:none}#disk{display:none}.disk,.procs,.res{grid-column:span 6}
+  .disk{grid-template-columns:auto 1fr;grid-template-areas:"l l" "r t" "i i";gap:18px 20px;align-items:center}
+  .ring{display:grid;place-items:center;position:relative;width:132px;height:132px}
+  .ring svg{position:absolute;inset:0;width:100%;height:100%}
+  .ring b{position:relative;font-size:32px;font-weight:700;letter-spacing:-.04em}.ring b small{font-size:14px;color:var(--muted);margin-left:1px}
+  .dktiles{grid-template-columns:1fr;gap:10px}.tile{padding:12px 14px;border-radius:18px}.tile b{font-size:18px}
+  .dkinfo .big,.dkinfo .pill{display:none}.dkinfo .sub2{text-align:center}
+  .phead,.prow{grid-template-columns:1fr 54px 56px}.phead{padding:0 14px}.prow{padding:12px 14px;border-radius:16px}
+  .phead button{font-size:12px}.pv{font-size:13px}
+  .procs .phead{margin-top:10px}.prow{padding:9px 14px;margin-top:6px;border-radius:14px}.pb{height:3px;margin-top:6px}.pn b{font-size:14px}
+  #set{gap:14px}.ptitle h2{font-size:24px}.f2:not(.num){grid-template-columns:1fr}.acts .btn{flex:1}
+  .addr{display:inline;font-size:13px;font-weight:500;color:var(--muted);margin-left:10px}
 }
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <div class="host">
-      <div class="logo" aria-hidden="true">P</div>
-      <div><h1><span id="hostname">Pulse</span> <span class="live" id="live">Online</span></h1><div class="sub" id="sub">Loading…</div></div>
-    </div>
+    <div class="host"><h1><span class="dot" aria-hidden="true"></span><span id="hostname">Pulse</span> <span class="live" id="live">Online</span></h1><div class="sub" id="sub">Loading…</div></div>
     <div class="tools">
       <div class="seg" id="range" role="group" aria-label="Time range">
         <button aria-pressed="false" data-r="1h">1h</button>
@@ -129,30 +180,30 @@ body.cfg #range{display:none}
         <button aria-pressed="true" data-r="24h">24h</button>
         <button aria-pressed="false" data-r="7d">7d</button>
       </div>
-      <button class="icon" id="cfg" aria-label="Settings" title="Settings" aria-pressed="false"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
-      <button class="icon" id="theme" aria-label="Toggle theme">◐</button>
-      <form method="post" action="/logout" style="display:contents"><button class="icon" aria-label="Sign out" title="Sign out"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg></button></form>
+      <button class="icon" id="cfg" aria-label="Settings" title="Settings" aria-pressed="false"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button>
+      <button class="icon" id="theme" aria-label="Toggle theme"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button>
+      <form method="post" action="/logout" style="display:contents"><button class="icon" aria-label="Log out" title="Log out"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h3M14 8l4 4-4 4M8 12h10"/></svg></button></form>
     </div>
   </header>
 
   <main class="bento" id="dash">
-    <div id="res" style="display:contents"></div>
+    <div id="res"></div>
+    <section class="card res mob" id="mres"></section>
 
-    <section class="card disk" style="--a:var(--down)">
-      <div class="lbl"><i></i>Disk</div>
-      <div class="big" id="v-disk">0.0<small>%</small></div>
-      <div class="sub2" id="s-disk">no data yet</div>
-      <div class="pill"><b id="p-disk" style="width:0%"></b></div>
-      <div class="stats dstat" id="dstats"></div>
-    </section>
-
-    <section class="card proc">
-      <div class="cardhead"><h2>Processes</h2><div class="legend"><span>CPU</span><span>Memory</span></div></div>
-      <div id="plist"></div>
-    </section>
+    <section class="card disk" id="disk" style="--a:var(--down)"></section>
+    <section class="card procs" id="procs"></section>
 
     <section class="card net">
-      <div class="nethead"><h2>Network</h2><div class="seg in" id="ifaces" role="group" aria-label="Interface"></div></div>
+      <div class="nethead">
+        <h2>Network<span class="addr" id="addr"></span></h2>
+        <div class="tools">
+          <div class="seg in" id="ifaces" role="group" aria-label="Interface"></div>
+          <div class="seg in" id="unit" role="group" aria-label="Rate unit">
+            <button data-u="Mbps" aria-pressed="true">Mbps</button>
+            <button data-u="MB" aria-pressed="false">MB/s</button>
+          </div>
+        </div>
+      </div>
       <div class="stats" id="nstats"></div>
       <div class="cardhead"><h2 style="font-size:15px">Throughput</h2><div class="legend"><span><i style="background:var(--down)"></i>Download</span><span><i style="background:var(--up)"></i>Upload</span></div></div>
       <div class="chart" id="c-thru"></div>
@@ -168,76 +219,104 @@ body.cfg #range{display:none}
     </section>
   </main>
 
-  <main class="bento" id="settings" hidden>
-    <section class="card set">
-      <div class="cardhead"><h2>Telegram</h2><span class="tag" id="tg-state">Off</span></div>
-      <p class="sub2 note">Pulse sends a short report to your chat on a timer. Make a bot with @BotFather in Telegram, then open the bot and press Start.</p>
-      <label class="field"><span>Bot token</span><input id="tg-token" type="password" autocomplete="off" spellcheck="false" placeholder="123456:ABC-DEF..."></label>
-      <label class="field"><span>Chat id</span><input id="tg-chat" type="text" autocomplete="off" spellcheck="false" placeholder="123456789"></label>
-      <label class="field"><span>Send every (minutes, 0 = off)</span><input id="tg-every" type="number" min="0" max="1440" step="5" value="30"></label>
-      <div class="btns"><button class="btn" id="tg-save" type="button">Save</button><button class="btn ghost" id="tg-test" type="button">Send test</button><span class="msg" id="tg-msg"></span></div>
+  <main id="set">
+    <div class="ptitle"><h2>Settings</h2><button class="back" id="back" type="button">← Dashboard</button></div>
+
+    <section class="card sc">
+      <div class="hd"><h2>Telegram</h2><span class="badge" id="tg-state">Off</span></div>
+      <p class="hint">Pulse sends a short report to your chat on a timer. Make a bot with @BotFather in Telegram, then open the bot and press Start.</p>
+      <div class="fld"><label for="tg-token">Bot token</label><input class="in" id="tg-token" type="password" autocomplete="off" spellcheck="false" placeholder="123456:ABC-DEF..."></div>
+      <div class="fld"><label for="tg-chat">Chat ID</label><input class="in" id="tg-chat" inputmode="numeric" autocomplete="off" placeholder="123456789"></div>
+      <div class="fld"><label for="tg-every">Send every (minutes, 0 = off)</label><input class="in" id="tg-every" inputmode="numeric" type="number" min="0" max="1440" step="5" value="30"></div>
+      <div class="acts"><button class="btn" id="tg-save" type="button">Save</button><button class="btn alt" id="tg-test" type="button">Send test</button><span class="msg" id="tg-msg"></span></div>
     </section>
 
-    <section class="card set">
-      <div class="cardhead"><h2>Alerts</h2><span class="tag">0 = off</span></div>
-      <div class="grid2">
-        <label class="field"><span>CPU limit %</span><input id="al-cpu" type="number" min="0" max="100" step="1" value="0"></label>
-        <label class="field"><span>Memory limit %</span><input id="al-ram" type="number" min="0" max="100" step="1" value="0"></label>
-        <label class="field"><span>Disk limit %</span><input id="al-disk" type="number" min="0" max="100" step="1" value="90"></label>
-        <label class="field"><span>Quiet time (minutes)</span><input id="al-cool" type="number" min="1" max="1440" step="5" value="30"></label>
+    <section class="card sc">
+      <div class="hd"><h2>Alerts</h2><span class="badge">0 = off</span></div>
+      <div class="f2 num">
+        <div class="fld"><label for="al-cpu">CPU limit %</label><input class="in" id="al-cpu" inputmode="numeric" type="number" min="0" max="100" step="1" value="0"></div>
+        <div class="fld"><label for="al-ram">Memory limit %</label><input class="in" id="al-ram" inputmode="numeric" type="number" min="0" max="100" step="1" value="0"></div>
       </div>
-      <label class="field"><span>Webhook URL</span><input id="al-hook" type="url" autocomplete="off" spellcheck="false" placeholder="https://..."></label>
-      <label class="check"><input id="al-ifdown" type="checkbox"> Tell me when an interface goes down</label>
-      <div class="btns"><button class="btn" id="al-save" type="button">Save</button><span class="msg" id="al-msg"></span></div>
-    </section>
-
-    <section class="card set">
-      <div class="cardhead"><h2>Email</h2><span class="tag">optional</span></div>
-      <p class="sub2 note">A copy of each alert goes to this address.</p>
-      <div class="grid2">
-        <label class="field"><span>Server</span><input id="sm-host" type="text" autocomplete="off" spellcheck="false" placeholder="smtp.example.com"></label>
-        <label class="field"><span>Port</span><input id="sm-port" type="number" min="1" max="65535" value="587"></label>
-        <label class="field"><span>User</span><input id="sm-user" type="text" autocomplete="off" spellcheck="false"></label>
-        <label class="field"><span>Password</span><input id="sm-pass" type="password" autocomplete="new-password" placeholder="saved"></label>
-        <label class="field"><span>From</span><input id="sm-from" type="text" autocomplete="off" spellcheck="false"></label>
-        <label class="field"><span>To</span><input id="sm-to" type="text" autocomplete="off" spellcheck="false"></label>
+      <div class="f2 num">
+        <div class="fld"><label for="al-disk">Disk limit %</label><input class="in" id="al-disk" inputmode="numeric" type="number" min="0" max="100" step="1" value="90"></div>
+        <div class="fld"><label for="al-cool">Quiet time (minutes)</label><input class="in" id="al-cool" inputmode="numeric" type="number" min="1" max="1440" step="5" value="30"></div>
       </div>
-      <div class="btns"><button class="btn" id="sm-save" type="button">Save</button><span class="msg" id="sm-msg"></span></div>
+      <div class="fld"><label for="al-hook">Webhook URL</label><input class="in" id="al-hook" type="url" autocomplete="off" spellcheck="false" placeholder="https://..."></div>
+      <label class="sw"><input id="al-ifdown" type="checkbox"><span class="tr"></span><span>Tell me when an interface goes down</span></label>
+      <div class="acts"><button class="btn" id="al-save" type="button">Save</button><span class="msg" id="al-msg"></span></div>
     </section>
 
-    <section class="card set">
-      <div class="cardhead"><h2>Password</h2></div>
-      <p class="sub2 note">Use 8 characters or more.</p>
-      <label class="field"><span>Current password</span><input id="pw-cur" type="password" autocomplete="current-password"></label>
-      <label class="field"><span>New password</span><input id="pw-new" type="password" autocomplete="new-password"></label>
-      <div class="btns"><button class="btn" id="pw-save" type="button">Change</button><span class="msg" id="pw-msg"></span></div>
+    <section class="card sc">
+      <div class="hd"><h2>Email</h2><span class="badge">optional</span></div>
+      <p class="hint">A copy of each alert goes to this address.</p>
+      <div class="f2"><div class="fld"><label for="sm-host">Server</label><input class="in" id="sm-host" autocomplete="off" spellcheck="false" placeholder="smtp.example.com"></div><div class="fld"><label for="sm-port">Port</label><input class="in" id="sm-port" inputmode="numeric" type="number" min="1" max="65535" value="587"></div></div>
+      <div class="f2"><div class="fld"><label for="sm-user">User</label><input class="in" id="sm-user" autocomplete="off" spellcheck="false"></div><div class="fld"><label for="sm-pass">Password</label><input class="in" id="sm-pass" type="password" autocomplete="new-password" placeholder="Password"></div></div>
+      <div class="f2"><div class="fld"><label for="sm-from">From</label><input class="in" id="sm-from" type="email" autocomplete="off" spellcheck="false"></div><div class="fld"><label for="sm-to">To</label><input class="in" id="sm-to" type="email" autocomplete="off" spellcheck="false"></div></div>
+      <div class="acts"><button class="btn" id="sm-save" type="button">Save</button><span class="msg" id="sm-msg"></span></div>
     </section>
 
-    <section class="card set wide">
-      <div class="cardhead"><h2>Server</h2><span class="tag">read only</span></div>
-      <div class="info" id="sv-info"></div>
-      <p class="sub2 note" style="margin:18px 0 0">Changes from this page are saved at once. No restart is needed.</p>
+    <section class="card sc">
+      <div class="hd"><h2>Password</h2></div>
+      <p class="hint">Use 8 characters or more.</p>
+      <div class="fld"><label for="pw-cur">Current password</label><input class="in" id="pw-cur" type="password" autocomplete="current-password"></div>
+      <div class="fld"><label for="pw-new">New password</label><input class="in" id="pw-new" type="password" autocomplete="new-password"><div class="err" id="pw-err"></div></div>
+      <div class="acts"><button class="btn" id="pw-save" type="button">Change</button><span class="msg" id="pw-msg"></span></div>
+    </section>
+
+    <section class="card sc">
+      <div class="hd"><h2>Interface</h2><span class="badge">display</span></div>
+      <p class="hint">The dashboard opens on this interface. Choose Mbps for bits, or MB/s for bytes.</p>
+      <div class="fld"><label for="vw-iface">Default interface</label><input class="in" id="vw-iface" autocomplete="off" spellcheck="false" placeholder="eth0"></div>
+      <label class="sw"><input id="vw-host" type="checkbox" checked><span class="tr"></span><span>Show the hostname in the header</span></label>
+      <div class="acts"><button class="btn" id="vw-save" type="button">Save</button><span class="msg" id="vw-msg"></span></div>
+    </section>
+
+    <section class="card sc srv">
+      <div class="hd"><h2>Server</h2><span class="badge">read only</span></div>
+      <dl class="kv" id="sv-info"></dl>
+      <p class="hint">Changes from this page are saved at once. No restart is needed.</p>
     </section>
   </main>
 </div>
+
+<div class="toast" id="toast" role="status"></div>
 
 <script>
 const $=s=>document.querySelector(s);
 const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 const RANGES={'1h':[60,60e3],'6h':[72,300e3],'24h':[96,900e3],'7d':[84,7200e3]};
-let range='24h',iface='',charts=[],D={},shown={cpu:0,ram:0,swap:0,dl:0,ul:0,disk:0},lastSampleAt=0,glideID=0,lastDraw=0;
+const MQ=matchMedia('(max-width:560px)');
+let range='24h',iface='',charts=[],D={},V={show_hostname:true,interface:'eth0'};
+let unit=localStorage.getItem('pulse-unit')==='MB'?'MB':'Mbps';
+let mi=0,ps='cpu',cfgOpen=false,lastSampleAt=0,glideID=0,lastDraw=0,S=null;
+const shown={cpu:0,ram:0,swap:0,dl:0,ul:0};
 
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const secs=t=>t*1000;
 const uptime=s=>{const d=Math.floor((s||0)/86400),h=Math.floor((s||0)%86400/3600);return d?`up ${d} days ${h} h`:`up ${h} h`};
-const fmtBps=b=>fmtRate((b||0)*8/1e6);
-const fmtBytes=b=>fmtMB((b||0)/1e6);
 const fmtGB=b=>(b/1073741824).toFixed(2)+' GB';
+const fmtMB=v=>v>=1000?(v/1000).toFixed(2)+' GB':v.toFixed(0)+' MB';
+const fmtMBytes=b=>fmtMB((b||0)/1e6);
 const setText=(s,v)=>{const el=$(s);if(el)el.textContent=v};
 const ease=k=>1-Math.pow(1-k,3);
 
-// animNum slides a number from its old value to the new one, so a 2 second
-// sample does not jump. Only the text node changes; the <small> stays.
+// A rate is shown in Mbps (bits) or MB/s (bytes). bps is bytes per second.
+function fmtSpeed(bps){
+  const v=Math.max(0,bps||0);
+  if(unit==='MB'){
+    const m=v/1e6;
+    return m>=10?m.toFixed(1)+' MB/s':m>=1?m.toFixed(2)+' MB/s':(m*1000).toFixed(0)+' KB/s';
+  }
+  const m=v*8/1e6;
+  return m>=1?m.toFixed(1)+' Mbps':(m*1000).toFixed(0)+' kbps';
+}
+const toUnit=mbps=>unit==='MB'?mbps/8:mbps;
+function fmtSeries(v){
+  if(unit==='MB')return v>=10?v.toFixed(1)+' MB/s':v>=1?v.toFixed(2)+' MB/s':(v*1000).toFixed(0)+' KB/s';
+  return v>=1?v.toFixed(1)+' Mbps':(v*1000).toFixed(0)+' kbps';
+}
+const fmtT=(t,r)=>{const d=new Date(t);return r==='7d'?d.toLocaleDateString('en',{weekday:'short'})+' '+d.getHours()+':00':d.toLocaleTimeString('en',{hour:'2-digit',minute:'2-digit',hour12:false})};
+
 function animNum(el,from,to,fmt,ms=520){
   if(!el)return;
   const t0=performance.now(),d=to-from;
@@ -249,8 +328,6 @@ function animNum(el,from,to,fmt,ms=520){
   requestAnimationFrame(step);
 }
 
-// glide moves the newest point of every live chart to its new value and
-// redraws about 30 times a second. A hover freezes the chart.
 function glide(targets,ms=650){
   const frames=charts.filter(c=>c.resKey||c.netKey==='thru');
   if(!frames.length)return;
@@ -272,7 +349,6 @@ function glide(targets,ms=650){
   };
   glideID=requestAnimationFrame(step);
 }
-const pts=a=>a&&a.length?a:[{t:Math.round(Date.now()/1000),v:0},{t:Math.round(Date.now()/1000),v:0}];
 
 async function getJSON(url){
   const r=await fetch(url,{headers:{Accept:'application/json'},credentials:'same-origin'});
@@ -280,19 +356,18 @@ async function getJSON(url){
   if(!r.ok){const e=await r.json().catch(()=>({}));throw new Error(e.error||('HTTP '+r.status))}
   return r.json();
 }
-
 function offline(msg){
   const l=$('#live');if(l){l.textContent='Offline';l.style.color='var(--up)'}
   if(msg)setText('#sub',msg);
 }
-const fmtT=(t,r)=>{const d=new Date(t);return r==='7d'?d.toLocaleDateString('en',{weekday:'short'})+' '+d.getHours()+':00':d.toLocaleTimeString('en',{hour:'2-digit',minute:'2-digit',hour12:false})}
-const fmtRate=v=>v>=1?v.toFixed(1)+' Mbps':(v*1000).toFixed(0)+' kbps';
-const fmtMB=v=>v>=1000?(v/1000).toFixed(2)+' GB':v.toFixed(0)+' MB';
+const pts=a=>a&&a.length?a:[{t:Math.round(Date.now()/1000),v:0},{t:Math.round(Date.now()/1000),v:0}];
 function niceMax(v){const p=Math.pow(10,Math.floor(Math.log10(v))),f=v/p;return(f<=1.5?1.5:f<=2?2:f<=3?3:f<=5?5:10)*p}
 
 function draw(c){
   if(!c.t||c.t.length<2)return;
-  const el=c.el,w=el.clientWidth,h=c.smallH&&innerWidth<=560?c.smallH:c.h,bl=c.bleed,pt=14,pb=bl?0:26,px=bl?0:4;
+  const el=c.el,w=el.clientWidth;
+  if(w<10)return;
+  const h=c.smallH&&MQ.matches?c.smallH:c.h,bl=c.bleed,pt=14,pb=bl?0:26,px=bl?(MQ.matches?18:0):4;
   const peak=Math.max(0,...c.series.flatMap(s=>s.d));
   const max=c.max||niceMax(Math.max(peak*1.1,1));
   const X=i=>px+i*(w-2*px)/(c.t.length-1),Y=v=>pt+(h-pt-pb)*(1-v/max);
@@ -300,8 +375,8 @@ function draw(c){
   c.series.forEach((r,k)=>s+=`<linearGradient id="g${c.id}${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${css(r.c)}" stop-opacity="${bl?.45:.3}"/><stop offset="1" stop-color="${css(r.c)}" stop-opacity="0"/></linearGradient>`);
   s+='</defs>';
   if(!bl){
-    for(let i=0;i<=3;i++){const v=max*i/3,y=Y(v);s+=`<line x1="0" x2="${w}" y1="${y}" y2="${y}" stroke="${css('--grid')}" stroke-dasharray="2 6" stroke-linecap="round"/>`+(i?`<text x="0" y="${y-7}" font-size="11.5" font-weight="500" fill="${css('--muted')}">${c.yfmt(v)}</text>`:'')}
-    [0,.25,.5,.75,1].forEach(f=>{const i=Math.round(f*(c.t.length-1));s+=`<text x="${X(i)}" y="${h-4}" text-anchor="${f==0?'start':f==1?'end':'middle'}" font-size="11.5" font-weight="500" fill="${css('--muted')}">${fmtT(c.t[i],c.r)}</text>`});
+    for(let i=0;i<=3;i++){const v=max*i/3,y=Y(v);s+=`<line x1="0" x2="${w}" y1="${y}" y2="${y}" stroke="${css('--grid')}" stroke-dasharray="2 6" stroke-linecap="round"/>`+(i?`<text x="${px}" y="${y-7}" font-size="11.5" font-weight="500" fill="${css('--muted')}">${c.yfmt(v)}</text>`:'')}
+    (c.lab||[0,.25,.5,.75,1]).forEach(f=>{const i=Math.round(f*(c.t.length-1));s+=`<text x="${X(i)}" y="${h-4}" text-anchor="${f==0?'start':f==1?'end':'middle'}" font-size="11.5" font-weight="500" fill="${css('--muted')}">${fmtT(c.t[i],c.r)}</text>`});
   }
   c.series.forEach((r,k)=>{
     let p=`M${X(0)},${Y(r.d[0])}`;
@@ -314,10 +389,11 @@ function draw(c){
   el.innerHTML=s+'</svg><div class="tip"></div>';
   const svg=el.querySelector('svg'),tip=el.querySelector('.tip'),cl=el.querySelector('.cl');
   const move=e=>{
+    if(!c.t.length)return;
     const rc=svg.getBoundingClientRect(),x=(e.clientX-rc.left)*(w/rc.width);
     const i=Math.max(0,Math.min(c.t.length-1,Math.round((x-px)/((w-2*px)/(c.t.length-1)))));
     cl.setAttribute('x1',X(i));cl.setAttribute('x2',X(i));cl.style.display='';
-    c.series.forEach((r,k)=>{const d=el.querySelector('.cd'+k);d.setAttribute('cx',X(i));d.setAttribute('cy',Y(r.d[i]));d.style.display=''});
+    c.series.forEach((r,k)=>{const d=el.querySelector('.cd'+k);if(!d)return;d.setAttribute('cx',X(i));d.setAttribute('cy',Y(r.d[i]));d.style.display=''});
     tip.innerHTML=`<div style="opacity:.65">${fmtT(c.t[i],c.r)}</div>`+c.series.map(r=>`<div>${c.series.length>1?r.n+': ':''}<b>${c.vfmt(r.d[i])}</b></div>`).join('');
     tip.style.display='block';const tw=tip.offsetWidth,sc=rc.width/w;
     tip.style.left=Math.max(0,Math.min(rc.width-tw,X(i)*sc-tw/2))+'px';
@@ -328,67 +404,84 @@ function draw(c){
   svg.addEventListener('pointermove',move);svg.addEventListener('pointerdown',move);
   svg.addEventListener('pointerleave',()=>{c.hover=false;out()});
 }
-function mount(el,cfg){const c={el,id:charts.length,...cfg};charts.push(c);draw(c)}
+function mount(el,cfg){if(!el)return;const c={el,id:charts.length,...cfg};charts.push(c);draw(c)}
 
-const PREC={cpu:1,ram:2,swap:2,disk:2};
+const PREC={cpu:1,ram:2,swap:2};
 
-function resCard(d,v,sub){
-  const p=Math.min(100,Math.max(0,v||0));
+function resDefs(){
+  const sys=D.system||{},lat=(D.overview&&D.overview.latest)||{cpu:0,ram:0,swap:0,load:[0,0,0]};
+  const mem=sys.mem||{used:0,total:0},swp=sys.swap||{used:0,total:0};
+  const load=(lat.load&&lat.load.length?lat.load:[0,0,0]).map(v=>(v||0).toFixed(2)).join(' / ');
+  return [
+    {k:'cpu',name:'CPU',c:'--cpu',v:Number(lat.cpu||0),sub:`${sys.cores||0} vCPU, load ${load}`},
+    {k:'ram',name:'Memory',c:'--ram',v:Number(lat.ram||0),sub:mem.total?`${fmtGB(mem.used)} of ${fmtGB(mem.total)} in use`:'no data yet'},
+    {k:'swap',name:'Swap',c:'--swap',v:Number(lat.swap||0),sub:swp.total?`${fmtGB(swp.used)} of ${fmtGB(swp.total)} in use`:'no swap'}];
+}
+
+function resSeries(k){
+  const p=pts(D.overview&&D.overview.series&&D.overview.series[k]);
+  return {t:p.map(x=>secs(x.t)),d:p.map(x=>x.v)};
+}
+
+function resCard(d){
+  const p=Math.min(100,Math.max(0,d.v||0));
   return `<section class="card res" style="--a:var(${d.c})"><div class="lbl"><i></i>${d.name}</div>
-  <div class="big" id="v-${d.k}">${(v||0).toFixed(PREC[d.k]||1)}<small>%</small></div><div class="sub2" id="s-${d.k}">${esc(sub)}</div>
+  <div class="big" id="v-${d.k}">${(d.v||0).toFixed(PREC[d.k]||1)}<small>%</small></div><div class="sub2" id="s-${d.k}">${esc(d.sub)}</div>
   <div class="pill"><b id="p-${d.k}" style="width:${p}%"></b></div><div class="bleed"><div class="chart" id="c-${d.k}"></div></div></section>`;
+}
+
+function resMob(defs){
+  const d=defs[mi],p=Math.min(100,Math.max(0,d.v||0)),rs=resSeries(d.k);
+  const m=$('#mres');
+  m.style.setProperty('--a','var('+d.c+')');
+  m.innerHTML=`<div class="tabs" role="group" aria-label="Resource">${defs.map((x,i)=>`<button class="tab" aria-pressed="${i===mi}" data-i="${i}" style="--a:var(${x.c})"><span class="lbl"><i></i>${x.name}</span><b>${(x.v||0).toFixed(PREC[x.k]||1)}<small>%</small></b></button>`).join('')}</div><div class="big">${(d.v||0).toFixed(PREC[d.k]||1)}<small>%</small></div><div class="sub2">${esc(d.sub)}</div><div class="pill"><b style="width:${p}%"></b></div><div class="bleed"><div class="chart" id="c-m"></div></div>`;
+  mount($('#c-m'),{name:d.name,t:rs.t,r:range,max:100,h:170,bleed:true,series:[{n:d.name,c:d.c,d:rs.d}],vfmt:v=>v.toFixed(1)+'%',resKey:'m'});
 }
 
 function render(){
   charts=[];
-  const sys=D.system||{},ov=D.overview||{},lat=ov.latest||{cpu:0,ram:0,swap:0,load:[0,0,0]};
-  const mem=sys.mem||{used:0,total:0},swp=sys.swap||{used:0,total:0};
-  const load=(lat.load&&lat.load.length?lat.load:[0,0,0]).map(v=>(v||0).toFixed(2)).join(' / ');
-  $('#hostname').textContent=sys.hostname||'Pulse';
+  const sys=D.system||{};
+  const hn=$('#hostname');
+  hn.textContent=V.show_hostname?(sys.hostname||'Pulse'):'Pulse';
   const l=$('#live');if(l){l.textContent='Online';l.style.color='var(--ok)'}
   setText('#sub',[sys.os||'',uptime(sys.uptime_seconds),sys.cores?sys.cores+' vCPU':''].filter(Boolean).join(', ')||'Pulse VPS monitor');
-  const defs=[
-    {k:'cpu',name:'CPU',c:'--cpu',sub:`${sys.cores||0} vCPU, load ${load}`},
-    {k:'ram',name:'Memory',c:'--ram',sub:mem.total?`${fmtGB(mem.used)} of ${fmtGB(mem.total)} in use`:'no data yet'},
-    {k:'swap',name:'Swap',c:'--swap',sub:swp.total?`${fmtGB(swp.used)} of ${fmtGB(swp.total)} in use`:(sys.swap?'no swap':'no data yet')}];
-  $('#res').innerHTML=defs.map(d=>resCard(d,Number(lat[d.k]||0),d.sub)).join('');
-  defs.forEach(d=>{
-    const p=pts(ov.series&&ov.series[d.k]);
-    mount($('#c-'+d.k),{name:d.name,t:p.map(x=>secs(x.t)),r:range,max:100,h:120,smallH:82,bleed:true,series:[{n:d.name,c:d.c,d:p.map(x=>x.v)}],vfmt:v=>v.toFixed(1)+'%',resKey:d.k});
-  });
-  shown.cpu=Number(lat.cpu||0);shown.ram=Number(lat.ram||0);shown.swap=Number(lat.swap||0);
-
-  showDisk(sys.disk,false);
-
+  const defs=resDefs();
+  if(MQ.matches){
+    $('#res').innerHTML='';
+    if(mi>=defs.length)mi=0;
+    resMob(defs);
+  }else{
+    $('#mres').innerHTML='';
+    $('#res').innerHTML=defs.map(resCard).join('');
+    defs.forEach(d=>{const rs=resSeries(d.k);mount($('#c-'+d.k),{name:d.name,t:rs.t,r:range,max:100,h:120,smallH:82,bleed:true,series:[{n:d.name,c:d.c,d:rs.d}],vfmt:v=>v.toFixed(1)+'%',resKey:d.k})});
+  }
+  shown.cpu=defs[0].v;shown.ram=defs[1].v;shown.swap=defs[2].v;
+  renderDisk();
+  renderProc();
   renderNet();
   renderSide();
-  renderProc();
 }
 
-function showDisk(disk,animate){
-  const dv=Number((disk&&disk.percent)||0);
-  if(animate)animNum($('#v-disk'),shown.disk,dv,x=>x.toFixed(2));
-  else{const el=$('#v-disk');if(el&&el.firstChild&&el.firstChild.nodeType===3)el.firstChild.nodeValue=dv.toFixed(2)}
-  shown.disk=dv;
-  const dp=$('#p-disk');if(dp)dp.style.width=Math.min(100,Math.max(0,dv))+'%';
+function renderDisk(){
+  const disk=D.system&&D.system.disk;
+  const p=Math.min(100,Math.max(0,Number(disk&&disk.percent||0))),C=2*Math.PI*50;
   const has=disk&&disk.total_bytes;
-  setText('#s-disk',has?`${fmtGB(disk.used_bytes)} of ${fmtGB(disk.total_bytes)} in use`:'no data yet');
-  const dst=$('#dstats');
-  if(dst)dst.innerHTML=has?[
-    ['Free',fmtGB(disk.total_bytes-disk.used_bytes)],
-    ['Inodes',disk.inodes_total?`${(disk.inodes_percent||0).toFixed(2)}%`:'-']]
-    .map(s=>`<div class="stat"><div class="sub2">${s[0]}</div><div class="v">${s[1]}</div></div>`).join(''):'';
+  const tiles=has
+    ?`<div class="dktiles"><div class="tile"><span>Free</span><b>${fmtGB(disk.total_bytes-disk.used_bytes)}</b></div><div class="tile"><span>Inodes used</span><b>${disk.inodes_total?((disk.inodes_percent||0).toFixed(2)+'%'):'-'}</b></div></div>`
+    :'<div class="dktiles"><div class="tile"><span>Free</span><b>-</b></div><div class="tile"><span>Inodes used</span><b>-</b></div></div>';
+  $('#disk').innerHTML=`<div class="lbl"><i></i>Disk</div><div class="ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="50" fill="none" stroke-width="12" style="stroke:color-mix(in srgb,var(--a) 18%,transparent)"/><circle cx="60" cy="60" r="50" fill="none" stroke-width="12" stroke-linecap="round" stroke-dasharray="${C*p/100} ${C}" transform="rotate(-90 60 60)" style="stroke:var(--a)"/></svg><b>${p.toFixed(0)}<small>%</small></b></div><div class="dkinfo"><div class="big">${p.toFixed(2)}<small>%</small></div><div class="sub2">${has?fmtGB(disk.used_bytes)+' of '+fmtGB(disk.total_bytes)+' in use':'no data yet'}</div><div class="pill"><b style="width:${p}%"></b></div></div>${tiles}`;
 }
 
 function renderProc(){
-  const items=D.procs||[];
-  const el=$('#plist');
-  if(!el)return;
-  el.innerHTML=items.length?items.map(p=>`<div class="prow"><span class="nm" title="pid ${p.pid||0}">${esc(p.name)}</span><span class="num"><b>${(p.cpu||0).toFixed(1)}%</b> · <b>${(p.mem||0).toFixed(1)}%</b></span></div>`).join('')
-    :'<div class="prow"><span class="nm">no data</span></div>';
+  const items=(D.procs||[]).slice().sort((a,b)=>ps==='cpu'?(b.cpu||0)-(a.cpu||0):(b.mem||0)-(a.mem||0)).slice(0,MQ.matches?3:5);
+  const mx=Math.max(1,...items.map(r=>ps==='cpu'?(r.cpu||0):(r.mem||0))),col=ps==='cpu'?'--cpu':'--ram';
+  $('#procs').innerHTML=`<div class="cardhead" style="margin-bottom:0"><h2>Processes</h2><span class="badge">Top ${items.length||5}</span></div><div class="phead"><span>Name</span><button data-s="cpu" aria-pressed="${ps==='cpu'}">CPU</button><button data-s="mem" aria-pressed="${ps==='mem'}">Memory</button></div>`+
+    (items.length?items.map(r=>`<div class="prow"><div class="pn"><b title="pid ${r.pid||0}">${esc(r.name)}</b><div class="pb"><i style="width:${(ps==='cpu'?(r.cpu||0):(r.mem||0))/mx*100}%;background:var(${col})"></i></div></div><div class="pv${ps==='cpu'?'':' dim'}">${(r.cpu||0).toFixed(1)}%</div><div class="pv${ps==='mem'?'':' dim'}">${(r.mem||0).toFixed(1)}%</div></div>`).join('')
+    :'<div class="prow"><div class="pn"><b>no data</b></div><div class="pv dim">-</div><div class="pv dim">-</div></div>');
 }
 
 function renderNet(){
+  charts=charts.filter(c=>!c.netKey);
   const n=D.net;
   if(!n){
     $('#nstats').innerHTML='';
@@ -397,63 +490,90 @@ function renderNet(){
     return;
   }
   const rx=pts(n.series&&n.series.rx),tx=pts(n.series&&n.series.tx);
-  mount($('#c-thru'),{name:'Throughput',t:rx.map(p=>secs(p.t)),r:range,series:[{n:'Download',c:'--down',d:rx.map(p=>p.v)},{n:'Upload',c:'--up',d:tx.map(p=>p.v)}],area:true,yfmt:v=>fmtRate(v),vfmt:fmtRate,h:240,netKey:'thru'});
+  mount($('#c-thru'),{name:'Throughput',t:rx.map(p=>secs(p.t)),r:range,series:[{n:'Download',c:'--down',d:rx.map(p=>toUnit(p.v))},{n:'Upload',c:'--up',d:tx.map(p=>toUnit(p.v))}],area:true,yfmt:fmtSeries,vfmt:fmtSeries,h:MQ.matches?210:240,netKey:'thru'});
   const hs=(D.hourly&&D.hourly.hours)||[],ht=hs.map(h=>secs(h.t)),hd=hs.map(h=>h.rx_mb),hu=hs.map(h=>h.tx_mb);
-  mount($('#c-hour'),{name:'Traffic per hour',t:ht,r:'24h',series:[{n:'Download',c:'--down',d:hd},{n:'Upload',c:'--up',d:hu}],area:true,yfmt:v=>v>=1000?(v/1000).toFixed(1)+' GB':Math.round(v)+' MB',vfmt:fmtMB,h:260});
+  mount($('#c-hour'),{name:'Traffic per hour',t:ht,r:'24h',series:[{n:'Download',c:'--down',d:hd},{n:'Upload',c:'--up',d:hu}],area:true,yfmt:v=>v>=1000?(v/1000).toFixed(1)+' GB':Math.round(v)+' MB',vfmt:fmtMB,h:MQ.matches?220:260,px:MQ.matches?18:4,lab:MQ.matches?[0,.5,1]:null});
   const now=n.now||{},tot=n.totals_24h||{};
-  shown.dl=Number(now.rx_bps||0)*8/1e6;shown.ul=Number(now.tx_bps||0)*8/1e6;
-  $('#nstats').innerHTML=[['Download now',fmtBps(now.rx_bps),'--down','dl'],['Upload now',fmtBps(now.tx_bps),'--up','ul'],['Downloaded, 24 h',fmtBytes(tot.rx_bytes),'--down',null],['Uploaded, 24 h',fmtBytes(tot.tx_bytes),'--up',null]]
+  shown.dl=Number(now.rx_bps||0);shown.ul=Number(now.tx_bps||0);
+  $('#nstats').innerHTML=[['Download now',fmtSpeed(now.rx_bps),'--down','dl'],['Upload now',fmtSpeed(now.tx_bps),'--up','ul'],['Downloaded, 24 h',fmtMBytes(tot.rx_bytes),'--down',null],['Uploaded, 24 h',fmtMBytes(tot.tx_bytes),'--up',null]]
    .map(s=>`<div class="stat" style="--a:var(${s[2]})"><div class="sub2">${s[0]}</div><div class="v"${s[3]?` id="n-${s[3]}"`:''}>${s[1]}</div></div>`).join('');
 }
 
 function renderSide(){
   const list=D.ifaces||[];
-  $('#list').innerHTML=list.length?list.map(o=>`<div class="row"><div><b>${esc(o.name)}</b><span class="sub2">${esc(o.ipv4||'no address')}</span></div><div class="rates"><span>↓ ${fmtBps(o.rx_bps)}</span><br><span>↑ ${fmtBps(o.tx_bps)}</span></div></div>`).join('')
+  $('#list').innerHTML=list.length?list.map(o=>`<div class="row"><div><b>${esc(o.name)}</b><span class="sub2">${esc(o.ipv4||'no address')}</span></div><div class="rates"><span>↓ ${fmtSpeed(o.rx_bps)}</span><br><span>↑ ${fmtSpeed(o.tx_bps)}</span></div></div>`).join('')
     :'<div class="row"><div><b>None</b><span class="sub2">no interface found</span></div></div>';
   $('#ifaces').innerHTML=list.map(o=>`<button aria-pressed="${o.name===iface}" data-i="${esc(o.name)}">${esc(o.name)}</button>`).join('');
+  const cur=list.find(o=>o.name===iface);
+  setText('#addr',cur?iface+' · '+(cur.ipv4||'no address'):'');
 }
 
-// The newest bucket takes the live value and glides to it, so the right edge
-// of each chart moves without inventing history.
 function liveSample(s){
   lastSampleAt=Date.now();
   const lat=D.overview&&D.overview.latest;
   if(lat){lat.cpu=s.cpu;lat.ram=s.ram;lat.swap=s.swap;lat.load=[s.load1,s.load5,s.load15]}
+  const idxs={cpu:0,ram:1,swap:2};
   ['cpu','ram','swap'].forEach(k=>{
     const v=Math.max(0,Math.min(100,Number(s[k])||0));
-    animNum($('#v-'+k),shown[k],v,x=>x.toFixed(PREC[k]||1));
+    if(MQ.matches){
+      const idx=idxs[k];
+      const tab=$(`#mres .tab[data-i="${idx}"] b`);
+      if(tab&&tab.firstChild)tab.firstChild.nodeValue=v.toFixed(PREC[k]||1);
+      if(idx===mi){
+        const big=$('#mres .big');
+        if(big&&big.firstChild)big.firstChild.nodeValue=v.toFixed(PREC[k]||1);
+        const pill=$('#mres .pill b');
+        if(pill)pill.style.width=v+'%';
+      }
+    }else{
+      animNum($('#v-'+k),shown[k],v,x=>x.toFixed(PREC[k]||1));
+      const pill=$('#p-'+k);
+      if(pill)pill.style.width=v+'%';
+    }
     shown[k]=v;
-    const pill=$('#p-'+k);
-    if(pill)pill.style.width=v+'%';
   });
-  if(s.disk&&s.disk.total_bytes)showDisk(s.disk,true);
+  if(s.disk&&s.disk.total_bytes){D.system=D.system||{};D.system.disk=s.disk;renderDisk()}
   const sys=D.system||{},mem=sys.mem,swp=sys.swap;
-  if(mem&&mem.total)setText('#s-ram',`${fmtGB(mem.total*(s.ram||0)/100)} of ${fmtGB(mem.total)} in use`);
-  if(swp&&swp.total)setText('#s-swap',`${fmtGB(swp.total*(s.swap||0)/100)} of ${fmtGB(swp.total)} in use`);
-  setText('#s-cpu',`${sys.cores||0} vCPU, load ${(s.load1||0).toFixed(2)} / ${(s.load5||0).toFixed(2)} / ${(s.load15||0).toFixed(2)}`);
+  if(!MQ.matches){
+    if(mem&&mem.total)setText('#s-ram',`${fmtGB(mem.total*(s.ram||0)/100)} of ${fmtGB(mem.total)} in use`);
+    if(swp&&swp.total)setText('#s-swap',`${fmtGB(swp.total*(s.swap||0)/100)} of ${fmtGB(swp.total)} in use`);
+    setText('#s-cpu',`${sys.cores||0} vCPU, load ${(s.load1||0).toFixed(2)} / ${(s.load5||0).toFixed(2)} / ${(s.load15||0).toFixed(2)}`);
+  }
   const rate=iface&&s.net?s.net[iface]:null;
   if(rate){
-    const dl=Number(rate.rx_bps||0)*8/1e6,ul=Number(rate.tx_bps||0)*8/1e6;
-    animNum($('#n-dl'),shown.dl,dl,fmtRate);shown.dl=dl;
-    animNum($('#n-ul'),shown.ul,ul,fmtRate);shown.ul=ul;
+    const dl=Number(rate.rx_bps||0),ul=Number(rate.tx_bps||0);
+    animNum($('#n-dl'),shown.dl,dl,fmtSpeed);shown.dl=dl;
+    animNum($('#n-ul'),shown.ul,ul,fmtSpeed);shown.ul=ul;
   }
-  const frames=charts.filter(c=>c.resKey||c.netKey==='thru');
-  glide(frames.map(c=>c.resKey
-    ?[Number(s[c.resKey])||0]
-    :[rate?Number(rate.rx_bps||0)*8/1e6:0,rate?Number(rate.tx_bps||0)*8/1e6:0]));
+  const curK=MQ.matches?['cpu','ram','swap'][mi]:null;
+  glide(charts.filter(c=>c.resKey||c.netKey==='thru').map(c=>
+    c.netKey==='thru'
+      ?[rate?toUnit(Number(rate.rx_bps||0)*8/1e6):0,rate?toUnit(Number(rate.tx_bps||0)*8/1e6):0]
+      :[Number(s[c.resKey==='m'?curK:c.resKey])||0]));
+}
+
+async function loadSettings(){
+  S=await getJSON('/api/settings');
+  V=(S&&S.view)||V;
+  fillSettings();
+}
+function applyView(){
+  const list=D.ifaces||[];
+  if(V.interface&&list.some(i=>i.name===V.interface))iface=V.interface;
+  else if(!iface||!list.some(i=>i.name===iface))iface=list.length?list[0].name:'';
 }
 
 async function loadAll(){
   try{
     const [system,overview,ifaces,procs]=await Promise.all([getJSON('/api/system'),getJSON('/api/overview?range='+range),getJSON('/api/interfaces'),getJSON('/api/processes')]);
     D.system=system;D.overview=overview;D.ifaces=ifaces;D.procs=procs.items||[];
-    if(!ifaces.length)iface='';
-    else if(!iface||!ifaces.some(i=>i.name===iface))iface=ifaces[0].name;
+    applyView();
     if(iface){
       const [net,hourly]=await Promise.all([getJSON('/api/network?range='+range+'&iface='+encodeURIComponent(iface)),getJSON('/api/traffic/hourly?iface='+encodeURIComponent(iface))]);
       D.net=net;D.hourly=hourly;
     }else{D.net=null;D.hourly=null}
     render();
+    if(cfgOpen)fillSettings();
   }catch(e){
     if(e.message!=='login')offline('Cannot read data from the server: '+e.message);
   }
@@ -467,10 +587,11 @@ function stream(){
 }
 
 // ------------------------------------------------------------ settings tab --
-let S=null,cfgOpen=false;
 const val=id=>($(id).value||'').trim();
 const num=(id,d=0)=>{const v=Number($(id).value);return Number.isFinite(v)?v:d};
 const say=(id,text,ok)=>{const el=$(id);if(!el)return;el.textContent=text;el.className='msg'+(ok===true?' ok':ok===false?' err':'')};
+const toast=$('#toast');let tt;
+const note=m=>{toast.textContent=m;toast.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>toast.classList.remove('on'),2200)};
 
 async function sendJSON(method,url,data){
   const r=await fetch(url,{method,credentials:'same-origin',headers:{'Content-Type':'application/json','Accept':'application/json','X-Pulse':'1'},body:JSON.stringify(data||{})});
@@ -482,12 +603,12 @@ async function sendJSON(method,url,data){
 
 function fillSettings(){
   if(!S)return;
-  const tg=S.telegram||{},al=S.alerts||{},sm=al.smtp||{},sv=S.server||{};
+  const tg=S.telegram||{},al=S.alerts||{},sm=al.smtp||{},sv=S.server||{},vw=S.view||{};
   $('#tg-token').value='';
   $('#tg-token').placeholder=tg.token_set?'saved – empty keeps it':'123456:ABC-DEF...';
   $('#tg-chat').value=tg.chat_id||'';
   $('#tg-every').value=tg.every_minutes===undefined?30:tg.every_minutes;
-  const st=$('#tg-state');st.textContent=tg.ready?'On':'Off';st.classList.toggle('on',!!tg.ready);
+  const st=$('#tg-state');st.textContent=tg.ready?'On':'Off';st.classList.toggle('ok',!!tg.ready);
   $('#al-cpu').value=al.cpu_percent||0;
   $('#al-ram').value=al.ram_percent||0;
   $('#al-disk').value=al.disk_percent||0;
@@ -498,29 +619,36 @@ function fillSettings(){
   $('#sm-port').value=sm.port||587;
   $('#sm-user').value=sm.user||'';
   $('#sm-pass').value='';
-  $('#sm-pass').placeholder=sm.password_set?'saved – empty keeps it':'password';
+  $('#sm-pass').placeholder=sm.password_set?'saved – empty keeps it':'Password';
   $('#sm-from').value=sm.from||'';
   $('#sm-to').value=sm.to||'';
+  $('#vw-iface').value=vw.interface||'';
+  $('#vw-host').checked=vw.show_hostname!==false;
   $('#sv-info').innerHTML=[
     ['Address',sv.bind||'-'],
     ['Sample every',(sv.sample_seconds||0)+' s'],
     ['History',`${sv.raw_hours} h raw, ${sv.five_min_days} d of 5 min, ${sv.hourly_days} d hourly`],
+    ['Default interface',sv.interface||'first found'],
     ['Login name',sv.user||'-'],
     ['Settings file',sv.settings_file||'-'],
     ['Config file',sv.config_file||'-']]
-    .map(r=>`<div><span class="sub2">${r[0]}</span><b>${esc(r[1])}</b></div>`).join('');
+    .map(r=>`<div><dt>${r[0]}</dt><dd>${esc(r[1])}</dd></div>`).join('');
 }
 
 async function openSettings(){
-  try{S=await getJSON('/api/settings')}catch(e){if(e.message==='login')return}
-  fillSettings();
-  cfgOpen=true;$('#dash').hidden=true;$('#settings').hidden=false;
-  document.body.classList.add('cfg');$('#cfg').setAttribute('aria-pressed','true');
+  try{await loadSettings()}catch(e){if(e.message==='login')return;say('#tg-msg',e.message,false)}
+  cfgOpen=true;
+  document.body.dataset.page='settings';
+  $('#cfg').setAttribute('aria-pressed','true');
+  $('#cfg').classList.add('on');
   scrollTo({top:0,behavior:'smooth'});
 }
 function closeSettings(){
-  cfgOpen=false;$('#settings').hidden=true;$('#dash').hidden=false;
-  document.body.classList.remove('cfg');$('#cfg').setAttribute('aria-pressed','false');
+  cfgOpen=false;
+  delete document.body.dataset.page;
+  $('#cfg').setAttribute('aria-pressed','false');
+  $('#cfg').classList.remove('on');
+  scrollTo({top:0,behavior:'smooth'});
 }
 
 async function saveAlerts(btn){
@@ -531,7 +659,7 @@ async function saveAlerts(btn){
       iface_down:$('#al-ifdown').checked,cooldown_minutes:num('#al-cool',30),webhook_url:val('#al-hook'),
       smtp:{host:val('#sm-host'),port:num('#sm-port',587),user:val('#sm-user'),password:$('#sm-pass').value,from:val('#sm-from'),to:val('#sm-to')}
     });
-    fillSettings();say('#al-msg','Saved',true);say('#sm-msg','Saved',true);
+    fillSettings();say('#al-msg','Saved',true);say('#sm-msg','Saved',true);note('Alert settings saved');
   }catch(e){say('#al-msg',e.message,false)}
   finally{btn.disabled=false}
 }
@@ -540,7 +668,7 @@ $('#tg-save').onclick=async e=>{
   const b=e.currentTarget;b.disabled=true;say('#tg-msg','Saving…');
   try{
     S=await sendJSON('PUT','/api/settings/telegram',{bot_token:$('#tg-token').value.trim(),chat_id:val('#tg-chat'),every_minutes:num('#tg-every',30)});
-    fillSettings();say('#tg-msg','Saved',true);
+    fillSettings();say('#tg-msg','Saved',true);note('Telegram settings saved');
   }catch(err){say('#tg-msg',err.message,false)}
   finally{b.disabled=false}
 };
@@ -548,33 +676,54 @@ $('#tg-test').onclick=async e=>{
   const b=e.currentTarget;b.disabled=true;say('#tg-msg','Sending…');
   try{
     await sendJSON('POST','/api/settings/telegram/test',{bot_token:$('#tg-token').value.trim(),chat_id:val('#tg-chat')});
-    say('#tg-msg','Sent. Look at your chat.',true);
+    say('#tg-msg','Sent. Look at your chat.',true);note('Test message sent');
   }catch(err){say('#tg-msg',err.message,false)}
   finally{b.disabled=false}
 };
 $('#al-save').onclick=e=>saveAlerts(e.currentTarget);
 $('#sm-save').onclick=e=>saveAlerts(e.currentTarget);
+$('#vw-save').onclick=async e=>{
+  const b=e.currentTarget;b.disabled=true;say('#vw-msg','Saving…');
+  try{
+    S=await sendJSON('PUT','/api/settings/view',{interface:val('#vw-iface'),show_hostname:$('#vw-host').checked});
+    V=S.view||V;
+    iface='';applyView();
+    await loadAll();
+    say('#vw-msg','Saved',true);note('Interface settings saved');
+  }catch(err){say('#vw-msg',err.message,false)}
+  finally{b.disabled=false}
+};
 $('#pw-save').onclick=async e=>{
   const b=e.currentTarget;b.disabled=true;say('#pw-msg','Saving…');
   try{
     await sendJSON('PUT','/api/settings/password',{current:$('#pw-cur').value,new:$('#pw-new').value});
-    $('#pw-cur').value='';$('#pw-new').value='';say('#pw-msg','Password changed',true);
+    $('#pw-cur').value='';$('#pw-new').value='';say('#pw-msg','Password changed',true);note('Password changed');
   }catch(err){say('#pw-msg',err.message,false)}
   finally{b.disabled=false}
 };
 $('#cfg').onclick=()=>cfgOpen?closeSettings():openSettings();
+$('#back').onclick=()=>closeSettings();
 
+$('#mres').onclick=e=>{const b=e.target.closest('.tab');if(!b)return;mi=+b.dataset.i;render()};
+$('#procs').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;ps=b.dataset.s;renderProc()};
 $('#range').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.r===range)return;range=b.dataset.r;document.querySelectorAll('#range button').forEach(x=>x.setAttribute('aria-pressed',x===b));loadAll()};
 $('#ifaces').onclick=e=>{const b=e.target.closest('button');if(!b)return;iface=b.dataset.i;renderSide();loadAll()};
+$('#unit').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  unit=b.dataset.u;localStorage.setItem('pulse-unit',unit);
+  document.querySelectorAll('#unit button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+  renderNet();renderSide();
+};
 $('#theme').onclick=()=>{const d=document.documentElement,dark=d.dataset.theme?d.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;d.dataset.theme=dark?'light':'dark';charts.forEach(draw)};
 let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>charts.forEach(draw),80)});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadAll()});
+MQ.addEventListener('change',()=>{if(D.system)render()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!cfgOpen)loadAll()});
 
-loadAll().then(stream);
-setInterval(()=>{if(!document.hidden&&!charts.some(c=>c.hover))loadAll()},30000);
+document.querySelectorAll('#unit button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.u===unit));
 
-// The badge turns to Stale when no sample arrived for three intervals. A
-// stopped collector then looks different from a quiet server.
+loadSettings().catch(()=>{}).finally(()=>loadAll().then(stream));
+setInterval(()=>{if(!document.hidden&&!cfgOpen&&!charts.some(c=>c.hover))loadAll()},30000);
+
 setInterval(()=>{
   const l=$('#live');if(!l)return;
   const lim=Math.max(8,((D.system&&D.system.sample_seconds)||2)*3);

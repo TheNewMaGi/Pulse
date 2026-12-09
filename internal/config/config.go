@@ -12,16 +12,18 @@ import (
 )
 
 type Config struct {
-	Bind           string   `json:"bind"`            // listen host, or host:port
-	Port           int      `json:"port"`            // port; wins over the port in bind
-	DBFile         string   `json:"db_file"`         // SQLite file
-	WebDir         string   `json:"web_dir"`         // folder with index.html, empty = no UI
-	SampleSeconds  int      `json:"sample_seconds"`  // metric interval
-	User           string   `json:"user"`            // admin user name
-	PasswordHash   string   `json:"password_hash"`   // bcrypt hash, see -hash-password
-	SessionHours   int      `json:"session_hours"`   // login lifetime
+	Bind           string   `json:"bind"`           // listen host, or host:port
+	Port           int      `json:"port"`           // port; wins over the port in bind
+	DBFile         string   `json:"db_file"`        // SQLite file
+	WebDir         string   `json:"web_dir"`        // folder with index.html, empty = no UI
+	SampleSeconds  int      `json:"sample_seconds"` // metric interval
+	User           string   `json:"user"`           // admin user name
+	PasswordHash   string   `json:"password_hash"`  // bcrypt hash, see -hash-password
+	SessionHours   int      `json:"session_hours"`  // login lifetime
+	Interface      string   `json:"interface"`      // interface the page shows first
+	ShowHostname   bool     `json:"show_hostname"`  // show the host name in the header
 	IgnorePrefixes []string `json:"ignore_interfaces"`
-	RawHours       int      `json:"raw_hours"`    // keep 5 s samples this long
+	RawHours       int      `json:"raw_hours"` // keep 5 s samples this long
 	FiveMinDays    int      `json:"five_min_days"`
 	HourlyDays     int      `json:"hourly_days"`
 	Alerts         Alerts   `json:"alerts"`
@@ -68,6 +70,8 @@ func Default() Config {
 		SampleSeconds: 2,
 		User:          "admin",
 		SessionHours:  168,
+		Interface:     "eth0",
+		ShowHostname:  true,
 		IgnorePrefixes: []string{
 			"lo", "docker", "veth", "br-", "virbr", "vnet", "tap", "tun",
 		},
@@ -158,7 +162,6 @@ func (c *Config) normalise() error {
 	return nil
 }
 
-
 func (c *Config) check() error {
 	if err := c.normalise(); err != nil {
 		return err
@@ -181,6 +184,9 @@ func (c *Config) check() error {
 	if c.SessionHours < 1 {
 		return errors.New("session_hours must be at least 1")
 	}
+	if err := CheckInterface(c.Interface); err != nil {
+		return err
+	}
 	if c.RawHours < 1 || c.FiveMinDays < 1 || c.HourlyDays < 1 {
 		return errors.New("retention values must be at least 1")
 	}
@@ -188,6 +194,25 @@ func (c *Config) check() error {
 		return err
 	}
 	return CheckTelegram(c.Telegram)
+}
+
+// CheckInterface allows an empty name (then the first interface is used) and a
+// plain Linux interface name.
+func CheckInterface(name string) error {
+	if name == "" {
+		return nil
+	}
+	if len(name) > 64 {
+		return errors.New("interface is longer than 64 characters")
+	}
+	for _, r := range name {
+		ok := r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' ||
+			r == '_' || r == '-' || r == '.' || r == ':'
+		if !ok {
+			return errors.New("interface has a character that is not allowed")
+		}
+	}
+	return nil
 }
 
 // CheckAlerts rejects limits outside 0 to 100 and a cooldown that is not usable.

@@ -44,6 +44,11 @@ type telegramJSON struct {
 	Ready        bool   `json:"ready"`
 }
 
+type viewJSON struct {
+	ShowHostname bool   `json:"show_hostname"`
+	Interface    string `json:"interface"`
+}
+
 type serverJSON struct {
 	Bind          string `json:"bind"`
 	SampleSeconds int    `json:"sample_seconds"`
@@ -51,6 +56,8 @@ type serverJSON struct {
 	RawHours      int    `json:"raw_hours"`
 	FiveMinDays   int    `json:"five_min_days"`
 	HourlyDays    int    `json:"hourly_days"`
+	ShowHostname  bool   `json:"show_hostname"`
+	Interface     string `json:"interface"`
 	SettingsFile  string `json:"settings_file"`
 	ConfigFile    string `json:"config_file"`
 }
@@ -103,12 +110,14 @@ func (a *API) settingsBody() map[string]any {
 				PasswordSet: al.SMTP.Password != "",
 			},
 		},
+		"view": viewJSON{ShowHostname: cfg.ShowHostname, Interface: cfg.Interface},
 		"telegram": telegramJSON{
 			ChatID: tg.ChatID, EveryMinutes: tg.EveryMinutes,
 			TokenSet: tg.BotToken != "", Ready: tg.Enabled(),
 		},
 		"server": serverJSON{
 			Bind: cfg.Bind, SampleSeconds: cfg.SampleSeconds, User: cfg.User,
+			ShowHostname: cfg.ShowHostname, Interface: cfg.Interface,
 			RawHours: cfg.RawHours, FiveMinDays: cfg.FiveMinDays, HourlyDays: cfg.HourlyDays,
 			SettingsFile: settingsFile, ConfigFile: configFile,
 		},
@@ -131,7 +140,7 @@ func (a *API) settingsAlerts(w http.ResponseWriter, r *http.Request) {
 	sm := config.SMTP{
 		Host: strings.TrimSpace(p.SMTP.Host), Port: p.SMTP.Port,
 		User: strings.TrimSpace(p.SMTP.User), From: strings.TrimSpace(p.SMTP.From),
-		To: strings.TrimSpace(p.SMTP.To),
+		To:       strings.TrimSpace(p.SMTP.To),
 		Password: old.SMTP.Password,
 	}
 	if p.SMTP.Password != "" {
@@ -150,6 +159,24 @@ func (a *API) settingsAlerts(w http.ResponseWriter, r *http.Request) {
 		SMTP:            sm,
 	})
 	if err != nil {
+		fail(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, a.settingsBody())
+}
+
+func (a *API) settingsView(w http.ResponseWriter, r *http.Request) {
+	if !guard(w, r) {
+		return
+	}
+	var p viewJSON
+	if !decode(w, r, &p) {
+		return
+	}
+	if err := a.set.View(config.View{
+		ShowHostname: p.ShowHostname,
+		Interface:    strings.TrimSpace(p.Interface),
+	}); err != nil {
 		fail(w, http.StatusBadRequest, err.Error())
 		return
 	}
@@ -200,7 +227,7 @@ func (a *API) telegramTest(w http.ResponseWriter, r *http.Request) {
 
 	ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
 	defer cancel()
-	err := telegram.Send(ctx, token, chat, report.Text(report.Collect(a.host, a.col, a.st)))
+	err := telegram.Send(ctx, token, chat, report.Text(report.Collect(a.host, a.set.Get().Interface, a.col, a.st)))
 	if err != nil {
 		fail(w, http.StatusBadRequest, err.Error())
 		return

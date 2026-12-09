@@ -66,6 +66,25 @@ func (s *Store) Telegram(t Telegram) error {
 	return s.save("telegram", t)
 }
 
+// View is the part of the page the user can switch: the host name in the
+// header and the interface shown first.
+type View struct {
+	ShowHostname bool   `json:"show_hostname"`
+	Interface    string `json:"interface"`
+}
+
+// View validates and saves the view block. The two values go into the page
+// file as plain keys, so a restart reads them as config keys.
+func (s *Store) View(v View) error {
+	if err := CheckInterface(v.Interface); err != nil {
+		return err
+	}
+	if err := s.save("show_hostname", v.ShowHostname); err != nil {
+		return err
+	}
+	return s.save("interface", v.Interface)
+}
+
 // PasswordHash saves a new bcrypt hash.
 func (s *Store) PasswordHash(hash string) error {
 	if hash == "" {
@@ -126,6 +145,10 @@ func applyKey(c *Config, key string, value []byte) error {
 		return json.Unmarshal(value, &c.Alerts)
 	case "telegram":
 		return json.Unmarshal(value, &c.Telegram)
+	case "show_hostname":
+		return json.Unmarshal(value, &c.ShowHostname)
+	case "interface":
+		return json.Unmarshal(value, &c.Interface)
 	case "password_hash":
 		return json.Unmarshal(value, &c.PasswordHash)
 	}

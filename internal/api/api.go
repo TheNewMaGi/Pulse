@@ -50,6 +50,7 @@ func (a *API) Handler() http.Handler {
 	mux.HandleFunc("GET /api/settings", a.settingsGet)
 	mux.HandleFunc("PUT /api/settings/alerts", a.settingsAlerts)
 	mux.HandleFunc("PUT /api/settings/telegram", a.settingsTelegram)
+	mux.HandleFunc("PUT /api/settings/view", a.settingsView)
 	mux.HandleFunc("POST /api/settings/telegram/test", a.telegramTest)
 	mux.HandleFunc("PUT /api/settings/password", a.settingsPassword)
 	mux.HandleFunc("GET /api/stream", a.stream)
@@ -204,12 +205,11 @@ func (a *API) network(w http.ResponseWriter, r *http.Request) {
 	}
 	iface := r.URL.Query().Get("iface")
 	if iface == "" {
-		ifaces := a.col.Interfaces()
-		if len(ifaces) == 0 {
-			fail(w, http.StatusServiceUnavailable, "no interface found")
-			return
-		}
-		iface = ifaces[0].Name
+		iface = a.defaultIface()
+	}
+	if iface == "" {
+		fail(w, http.StatusServiceUnavailable, "no interface found")
+		return
 	}
 	now := time.Now().Unix()
 	rx, tx, err := a.st.NetSeries(rng, iface, now)
@@ -241,12 +241,11 @@ func (a *API) network(w http.ResponseWriter, r *http.Request) {
 func (a *API) hourly(w http.ResponseWriter, r *http.Request) {
 	iface := r.URL.Query().Get("iface")
 	if iface == "" {
-		ifaces := a.col.Interfaces()
-		if len(ifaces) == 0 {
-			fail(w, http.StatusServiceUnavailable, "no interface found")
-			return
-		}
-		iface = ifaces[0].Name
+		iface = a.defaultIface()
+	}
+	if iface == "" {
+		fail(w, http.StatusServiceUnavailable, "no interface found")
+		return
 	}
 	hours, err := a.st.Hourly(iface, time.Now().Unix())
 	if err != nil {
@@ -255,6 +254,22 @@ func (a *API) hourly(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"iface": iface, "hours": hours})
+}
+
+// defaultIface returns the interface from the settings when the host has it,
+// else the first one.
+func (a *API) defaultIface() string {
+	ifaces := a.col.Interfaces()
+	want := a.set.Get().Interface
+	for _, ifc := range ifaces {
+		if ifc.Name == want {
+			return want
+		}
+	}
+	if len(ifaces) > 0 {
+		return ifaces[0].Name
+	}
+	return ""
 }
 
 func pct(part, whole float64) float64 {

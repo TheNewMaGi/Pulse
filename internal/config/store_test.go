@@ -121,6 +121,32 @@ func TestStoreRejectsBadValues(t *testing.T) {
 	}
 }
 
+func TestStoreView(t *testing.T) {
+	dir := t.TempDir()
+	original := writeConfig(t, dir)
+	settings := filepath.Join(dir, "settings.json")
+	s, err := Open(original, settings)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !s.Get().ShowHostname || s.Get().Interface != "eth0" {
+		t.Fatalf("defaults = host %v, iface %q", s.Get().ShowHostname, s.Get().Interface)
+	}
+	if err := s.View(View{ShowHostname: false, Interface: "ens4"}); err != nil {
+		t.Fatalf("save view: %v", err)
+	}
+	if err := s.View(View{Interface: "bad name"}); err == nil {
+		t.Fatal("an interface name with a space was accepted")
+	}
+	s2, err := Open(original, settings)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := s2.Get(); got.ShowHostname || got.Interface != "ens4" {
+		t.Fatalf("view after restart = %+v", got)
+	}
+}
+
 func TestStorePassword(t *testing.T) {
 	dir := t.TempDir()
 	original := writeConfig(t, dir)

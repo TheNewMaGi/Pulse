@@ -82,7 +82,11 @@ Press the gear at the top right. The page can change:
 - the alert limits, the quiet time and the webhook,
 - the email server and address,
 - the Telegram bot, the chat and the report interval,
-- the login password.
+- the login password,
+- the interface the dashboard opens on and the hostname switch.
+
+The **Mbps / MB/s** buttons in the Network card change the rate unit. The
+choice is kept in the browser, not on the server.
 
 The page saves at once. No restart is needed. What the page changes goes into
 `/var/lib/pulse/settings.json`. The file from the installer,
@@ -290,6 +294,8 @@ An environment value wins over both.
 | `user` | `admin` | login name |
 | `password_hash` | required | bcrypt hash, make it with `-hash-password` |
 | `session_hours` | `168` | login lifetime |
+| `interface` | `eth0` | interface the page shows first |
+| `show_hostname` | `true` | show the host name in the header |
 | `ignore_interfaces` | `lo`, `docker`, `veth`, `br-`, ... | name prefixes to skip; `lo` is always skipped |
 | `raw_hours` | `24` | keep raw samples this long |
 | `five_min_days` | `7` | keep 5 minute averages this long |
@@ -326,14 +332,14 @@ The Telegram block: `"telegram": {"bot_token": "123:abc", "chat_id": "-100123", 
 The report is short plain text:
 
 ```
-Pulse — vps-fra-01
-CPU 42.3% · load 0.62 / 0.48 / 0.41
-Memory 59.1% (4.73 GB of 8.00 GB)
-Swap 12.5% (0.25 GB of 2.00 GB)
-Disk 39.2% (31.40 GB of 80.05 GB, free 45.29 GB)
-eth0 ↓ 6.1 Mbps ↑ 2.2 Mbps
-24 h ↓ 39.20 GB ↑ 15.16 GB
-Up 43 days 1 h
+🖥️ Pulse — vps-fra-01
+🔥 CPU 42.3% · load 0.62 / 0.48 / 0.41
+🧠 Memory 59.1% (4.73 GB of 8.00 GB)
+💧 Swap 12.5% (0.25 GB of 2.00 GB)
+💾 Disk 39.2% (31.40 GB of 80.05 GB, free 45.29 GB)
+🌐 eth0 ↓ 6.1 Mbps ↑ 2.2 Mbps
+📊 24 h ↓ 39.20 GB ↑ 15.16 GB
+⏱️ Up 43 days 1 h
 ```
 
 Environment names: `PULSE_BIND`, `PULSE_PORT`, `PULSE_DB_FILE`,
@@ -355,6 +361,7 @@ All calls need a login session, except `/login`.
 | `GET /api/settings` | what the settings page shows; a saved secret is not sent back |
 | `PUT /api/settings/alerts` | save the limits, the webhook and the email block |
 | `PUT /api/settings/telegram` | save the bot token, the chat id and the interval |
+| `PUT /api/settings/view` | save the default interface and the hostname switch |
 | `POST /api/settings/telegram/test` | send one report now |
 | `PUT /api/settings/password` | change the login password |
 

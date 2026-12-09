@@ -195,9 +195,9 @@ func (s *Store) NetSeries(r Range, iface string, now int64) (rx, tx []Point, err
 }
 
 type Hour struct {
-	T   int64   `json:"t"`
-	Rx  float64 `json:"rx_mb"`
-	Tx  float64 `json:"tx_mb"`
+	T  int64   `json:"t"`
+	Rx float64 `json:"rx_mb"`
+	Tx float64 `json:"tx_mb"`
 }
 
 // Hourly returns the last 24 hourly buckets for one interface, oldest first.

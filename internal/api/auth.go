@@ -190,7 +190,7 @@ func (a *API) renderLogin(w http.ResponseWriter, status int, msg string) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
 	w.WriteHeader(status)
-	data := struct{ Error, User string }{msg, a.auth.user}
+	data := struct{ Error string }{msg}
 	if err := loginTmpl.Execute(w, data); err != nil {
 		_, _ = w.Write([]byte("login page error"))
 	}
