@@ -1,0 +1,28 @@
+[Unit]
+Description=Pulse VPS monitor
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=pulse
+Group=pulse
+WorkingDirectory=/opt/pulse
+ExecStart=/opt/pulse/pulse -config /etc/pulse/config.json
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+ReadWritePaths=/var/lib/pulse
+StateDirectory=pulse
+StateDirectoryMode=0750
+MemoryMax=96M
+CPUQuota=25%
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,13 @@
+{
+  "bind": "127.0.0.1:8080",
+  "db_file": "/var/lib/pulse/pulse.db",
+  "web_dir": "/opt/pulse/web",
+  "sample_seconds": 2,
+  "user": "admin",
+  "password_hash": "",
+  "session_hours": 168,
+  "ignore_interfaces": ["lo", "docker", "veth", "br-", "virbr", "vnet", "tap", "tun"],
+  "raw_hours": 24,
+  "five_min_days": 7,
+  "hourly_days": 45
+}

@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pulse – VPS monitor</title>
+<meta name="claude:search" content="A soft, airy server monitoring dashboard for a Linux VPS with big rounded pastel cards. It shows CPU, memory and swap usage, network throughput and hourly upload and download traffic as smooth line charts, with a time range picker and interface switcher. Uses sample data.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+<style>
+:root{
+  --bg:#eef0fa;--surface:#fff;--text:#232842;--muted:#8087a6;--soft:#f4f5fc;--grid:#e3e6f4;
+  --cpu:#6d8bff;--ram:#a67dff;--swap:#ff9d5c;--down:#2fc79a;--up:#ff6f91;--ok:#2fc79a;
+  --shadow:0 10px 40px -18px rgba(70,80,150,.28);
+  color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#121422;--surface:#1b1e33;--text:#eceefa;--muted:#9097b8;--soft:#23273f;--grid:#2c3050;
+  --cpu:#8fa6ff;--ram:#bb9aff;--swap:#ffb27d;--down:#52dcb0;--up:#ff8aa8;--shadow:none;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#121422;--surface:#1b1e33;--text:#eceefa;--muted:#9097b8;--soft:#23273f;--grid:#2c3050;
+  --cpu:#8fa6ff;--ram:#bb9aff;--swap:#ffb27d;--down:#52dcb0;--up:#ff8aa8;--shadow:none;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 "Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1180px;margin:0 auto;padding:36px 28px 56px}
+header{display:flex;flex-wrap:wrap;gap:18px 24px;align-items:center;justify-content:space-between;margin-bottom:32px}
+.host{display:flex;align-items:center;gap:16px;min-width:0}
+.logo{width:48px;height:48px;border-radius:16px;background:linear-gradient(135deg,var(--cpu),var(--ram));display:grid;place-items:center;color:#fff;font-weight:700;font-size:20px;flex:none}
+h1{font-size:22px;font-weight:700;margin:0;letter-spacing:-.02em;display:flex;align-items:center;gap:10px}
+.live{font-size:12px;font-weight:600;color:var(--ok);background:color-mix(in srgb,var(--ok) 15%,transparent);padding:2px 10px;border-radius:99px}
+.sub{color:var(--muted);font-size:13.5px}
+.tools{display:flex;gap:12px;align-items:center}
+.seg{display:inline-flex;background:var(--surface);border-radius:99px;padding:5px;box-shadow:var(--shadow);gap:2px}
+.seg button{border:0;background:none;color:var(--muted);font:inherit;font-size:13.5px;font-weight:600;padding:7px 16px;border-radius:99px;cursor:pointer;transition:background .2s,color .2s}
+.seg button[aria-pressed="true"]{background:var(--text);color:var(--surface)}
+button:focus-visible{outline:2px solid var(--cpu);outline-offset:2px}
+.icon{width:44px;height:44px;border-radius:50%;border:0;background:var(--surface);color:var(--text);cursor:pointer;font-size:17px;box-shadow:var(--shadow)}
+.bento{display:grid;grid-template-columns:repeat(6,1fr);gap:24px}
+.card{background:var(--surface);border-radius:30px;padding:28px;box-shadow:var(--shadow);min-width:0;overflow:hidden}
+.res{grid-column:span 2;padding-bottom:0;background:linear-gradient(180deg,color-mix(in srgb,var(--a) 13%,var(--surface)),var(--surface) 75%)}
+.net{grid-column:span 6}
+.hour{grid-column:span 4}
+.ifs{grid-column:span 2}
+.lbl{display:flex;align-items:center;gap:10px;font-weight:600;font-size:15px}
+.lbl i{width:12px;height:12px;border-radius:50%;background:var(--a,var(--text));display:inline-block}
+.big{font-size:52px;font-weight:700;letter-spacing:-.04em;line-height:1;margin:18px 0 8px;font-variant-numeric:tabular-nums}
+.big small{font-size:22px;color:var(--muted);font-weight:600;margin-left:3px;letter-spacing:0}
+.sub2{color:var(--muted);font-size:13.5px}
+.pill{height:8px;background:color-mix(in srgb,var(--a) 18%,transparent);border-radius:9px;margin:18px 0 22px;overflow:hidden}
+.pill b{display:block;height:100%;border-radius:9px;background:var(--a);transition:width .5s}
+.bleed{margin:0 -28px}
+.chart{position:relative;width:100%;touch-action:pan-y}
+.chart svg{display:block;width:100%;overflow:visible}
+.tip{position:absolute;top:-6px;pointer-events:none;background:var(--text);color:var(--surface);font-size:12.5px;padding:9px 13px;border-radius:14px;white-space:nowrap;display:none;z-index:3;line-height:1.55;box-shadow:0 8px 24px -8px rgba(0,0,0,.4)}
+.nethead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px;margin-bottom:24px}
+h2{font-size:18px;font-weight:700;margin:0;letter-spacing:-.02em}
+.seg.in{background:var(--soft);box-shadow:none}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:28px}
+.stat{background:color-mix(in srgb,var(--a) 11%,var(--surface));border-radius:22px;padding:18px 20px}
+.stat .v{font-size:26px;font-weight:700;letter-spacing:-.03em;margin-top:6px;font-variant-numeric:tabular-nums}
+.legend{display:flex;gap:18px;font-size:13px;color:var(--muted);font-weight:500}
+.legend span{display:flex;align-items:center;gap:8px}
+.legend i{width:10px;height:10px;border-radius:50%}
+.cardhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px;gap:10px;flex-wrap:wrap}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 18px;background:var(--soft);border-radius:20px;margin-top:12px}
+.row b{display:block;font-size:15px}
+.row .sub2{font-size:12.5px}
+.rates{text-align:right;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.6}
+.rates span:first-child{color:var(--down)}.rates span:last-child{color:var(--up)}
+@media (max-width:980px){.res{grid-column:span 6}.hour,.ifs{grid-column:span 6}.stats{grid-template-columns:1fr 1fr}}
+@media (max-width:560px){
+  .wrap{padding:24px 16px 40px}.bento{gap:16px}header{margin-bottom:24px}
+  .card{border-radius:26px;padding:22px}.bleed{margin:0 -22px}.big{font-size:46px}
+  .tools,.tools .seg{width:100%}.tools .seg{flex:1}.tools .seg button{flex:1;padding:8px 0}
+  .stats{gap:12px}.stat{padding:14px 16px;border-radius:18px}.stat .v{font-size:21px}
+  .nethead .seg{width:100%}.nethead .seg button{flex:1;padding:8px 0}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="host">
+      <div class="logo" aria-hidden="true">P</div>
+      <div><h1>vps-fra-01 <span class="live">Online</span></h1><div class="sub">Ubuntu 22.04 LTS, up 42 days 6 h, 4 vCPU</div></div>
+    </div>
+    <div class="tools">
+      <div class="seg" id="range" role="group" aria-label="Time range">
+        <button aria-pressed="false" data-r="1h">1h</button>
+        <button aria-pressed="false" data-r="6h">6h</button>
+        <button aria-pressed="true" data-r="24h">24h</button>
+        <button aria-pressed="false" data-r="7d">7d</button>
+      </div>
+      <button class="icon" id="theme" aria-label="Toggle theme">◐</button>
+    </div>
+  </header>
+
+  <main class="bento">
+    <div id="res" style="display:contents"></div>
+
+    <section class="card net">
+      <div class="nethead"><h2>Network</h2><div class="seg in" id="ifaces" role="group" aria-label="Interface"></div></div>
+      <div class="stats" id="nstats"></div>
+      <div class="cardhead"><h2 style="font-size:15px">Throughput</h2><div class="legend"><span><i style="background:var(--down)"></i>Download</span><span><i style="background:var(--up)"></i>Upload</span></div></div>
+      <div class="chart" id="c-thru"></div>
+    </section>
+
+    <section class="card hour">
+      <div class="cardhead"><h2>Traffic per hour</h2><div class="legend"><span><i style="background:var(--down)"></i>Download</span><span><i style="background:var(--up)"></i>Upload</span></div></div>
+      <div class="chart" id="c-hour"></div>
+    </section>
+
+    <section class="card ifs">
+      <h2>Interfaces</h2><div id="list"></div>
+    </section>
+  </main>
+</div>
+
+<script>
+const $=s=>document.querySelector(s);
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const RANGES={'1h':[60,60e3],'6h':[72,300e3],'24h':[96,900e3],'7d':[84,7200e3]};
+const IFACES={eth0:{addr:'203.0.113.24',k:1},ens4:{addr:'10.0.0.8',k:.35},wg0:{addr:'10.8.0.1',k:.12}};
+let range='24h',iface='eth0',charts=[];
+
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+function walk(n,start,vol,min,max,drift=0){let v=start,o=[];for(let i=0;i<n;i++){v+=(rnd()-.5)*vol+drift*(start-v);v=Math.max(min,Math.min(max,v));o.push(v)}return o}
+function spiky(n,base,k){return walk(n,base,base*.9,base*.1,base*4,.15).map(v=>v*k)}
+function times(n,step){const now=Date.now();return Array.from({length:n},(_,i)=>now-(n-1-i)*step)}
+const fmtT=(t,r)=>{const d=new Date(t);return r==='7d'?d.toLocaleDateString('en',{weekday:'short'})+' '+d.getHours()+':00':d.toLocaleTimeString('en',{hour:'2-digit',minute:'2-digit',hour12:false})}
+const fmtRate=v=>v>=1?v.toFixed(1)+' Mbps':(v*1000).toFixed(0)+' kbps';
+const fmtMB=v=>v>=1000?(v/1000).toFixed(2)+' GB':v.toFixed(0)+' MB';
+function niceMax(v){const p=Math.pow(10,Math.floor(Math.log10(v))),f=v/p;return(f<=1.5?1.5:f<=2?2:f<=3?3:f<=5?5:10)*p}
+
+function draw(c){
+  const el=c.el,w=el.clientWidth,h=c.h,bl=c.bleed,pt=14,pb=bl?0:26,px=bl?0:4;
+  const max=c.max||niceMax(Math.max(...c.series.flatMap(s=>s.d))*1.1);
+  const X=i=>px+i*(w-2*px)/(c.t.length-1),Y=v=>pt+(h-pt-pb)*(1-v/max);
+  let s=`<svg viewBox="0 0 ${w} ${h}" height="${h}" role="img" aria-label="${c.name} chart"><defs>`;
+  c.series.forEach((r,k)=>s+=`<linearGradient id="g${c.id}${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${css(r.c)}" stop-opacity="${bl?.45:.3}"/><stop offset="1" stop-color="${css(r.c)}" stop-opacity="0"/></linearGradient>`);
+  s+='</defs>';
+  if(!bl){
+    for(let i=0;i<=3;i++){const v=max*i/3,y=Y(v);s+=`<line x1="0" x2="${w}" y1="${y}" y2="${y}" stroke="${css('--grid')}" stroke-dasharray="2 6" stroke-linecap="round"/>`+(i?`<text x="0" y="${y-7}" font-size="11.5" font-weight="500" fill="${css('--muted')}">${c.yfmt(v)}</text>`:'')}
+    [0,.25,.5,.75,1].forEach(f=>{const i=Math.round(f*(c.t.length-1));s+=`<text x="${X(i)}" y="${h-4}" text-anchor="${f==0?'start':f==1?'end':'middle'}" font-size="11.5" font-weight="500" fill="${css('--muted')}">${fmtT(c.t[i],c.r)}</text>`});
+  }
+  c.series.forEach((r,k)=>{
+    let p=`M${X(0)},${Y(r.d[0])}`;
+    for(let i=1;i<r.d.length;i++){const a=X(i-1),b=X(i),m=(a+b)/2;p+=`C${m},${Y(r.d[i-1])} ${m},${Y(r.d[i])} ${b},${Y(r.d[i])}`}
+    if(k===0||c.area)s+=`<path d="${p}L${X(r.d.length-1)},${Y(0)}L${X(0)},${Y(0)}Z" fill="url(#g${c.id}${k})"/>`;
+    s+=`<path d="${p}" fill="none" stroke="${css(r.c)}" stroke-width="${bl?3:3.5}" stroke-linejoin="round" stroke-linecap="round"/>`;
+  });
+  s+=`<line class="cl" y1="${pt}" y2="${h-pb}" stroke="${css('--muted')}" stroke-opacity=".5" stroke-width="1.5" style="display:none"/>`;
+  c.series.forEach((r,k)=>s+=`<circle class="cd${k}" r="6" fill="${css('--surface')}" stroke="${css(r.c)}" stroke-width="3.5" style="display:none"/>`);
+  el.innerHTML=s+'</svg><div class="tip"></div>';
+  const svg=el.querySelector('svg'),tip=el.querySelector('.tip'),cl=el.querySelector('.cl');
+  const move=e=>{
+    const rc=svg.getBoundingClientRect(),x=(e.clientX-rc.left)*(w/rc.width);
+    const i=Math.max(0,Math.min(c.t.length-1,Math.round((x-px)/((w-2*px)/(c.t.length-1)))));
+    cl.setAttribute('x1',X(i));cl.setAttribute('x2',X(i));cl.style.display='';
+    c.series.forEach((r,k)=>{const d=el.querySelector('.cd'+k);d.setAttribute('cx',X(i));d.setAttribute('cy',Y(r.d[i]));d.style.display=''});
+    tip.innerHTML=`<div style="opacity:.65">${fmtT(c.t[i],c.r)}</div>`+c.series.map(r=>`<div>${c.series.length>1?r.n+': ':''}<b>${c.vfmt(r.d[i])}</b></div>`).join('');
+    tip.style.display='block';const tw=tip.offsetWidth,sc=rc.width/w;
+    tip.style.left=Math.max(0,Math.min(rc.width-tw,X(i)*sc-tw/2))+'px';
+  };
+  const out=()=>{tip.style.display='none';cl.style.display='none';el.querySelectorAll('circle').forEach(d=>d.style.display='none')};
+  svg.addEventListener('pointermove',move);svg.addEventListener('pointerdown',move);svg.addEventListener('pointerleave',out);
+}
+function mount(el,cfg){const c={el,id:charts.length,...cfg};charts.push(c);draw(c)}
+
+function build(){
+  charts=[];const [n,step]=RANGES[range],t=times(n,step);seed=11;
+  const cpu=walk(n,34,14,3,96,.08),ram=walk(n,58,3,20,92,.03),swap=walk(n,14,1.4,0,60,.03);
+  const defs=[
+    {k:'cpu',name:'CPU',c:'--cpu',d:cpu,sub:'4 vCPU, load 0.62 / 0.48 / 0.41'},
+    {k:'ram',name:'Memory',c:'--ram',d:ram,sub:(ram.at(-1)*.08).toFixed(2)+' of 8 GB in use'},
+    {k:'swap',name:'Swap',c:'--swap',d:swap,sub:(swap.at(-1)*.02).toFixed(2)+' of 2 GB in use'}];
+  $('#res').innerHTML=defs.map(d=>{const v=d.d.at(-1);return `<section class="card res" style="--a:var(${d.c})"><div class="lbl"><i></i>${d.name}</div>
+  <div class="big">${v.toFixed(1)}<small>%</small></div><div class="sub2">${d.sub}</div>
+  <div class="pill"><b style="width:${v}%"></b></div><div class="bleed"><div class="chart" id="c-${d.k}"></div></div></section>`}).join('');
+  defs.forEach(d=>mount($('#c-'+d.k),{name:d.name,t,r:range,max:100,h:120,bleed:true,series:[{n:d.name,c:d.c,d:d.d}],vfmt:v=>v.toFixed(1)+'%'}));
+
+  const k=IFACES[iface].k,down=spiky(n,6,k),up=spiky(n,2.4,k);
+  mount($('#c-thru'),{name:'Throughput',t,r:range,series:[{n:'Download',c:'--down',d:down},{n:'Upload',c:'--up',d:up}],area:true,yfmt:v=>(v>=10?Math.round(v):v.toFixed(1))+' Mbps',vfmt:fmtRate,h:240});
+  const ht=times(24,36e5),hd=spiky(24,1800,k),hu=spiky(24,600,k);
+  mount($('#c-hour'),{name:'Traffic per hour',t:ht,r:'24h',series:[{n:'Download',c:'--down',d:hd},{n:'Upload',c:'--up',d:hu}],area:true,yfmt:v=>v>=1000?(v/1000).toFixed(1)+' GB':Math.round(v)+' MB',vfmt:fmtMB,h:260});
+  const sum=a=>a.reduce((x,y)=>x+y,0);
+  $('#nstats').innerHTML=[['Download now',fmtRate(down.at(-1)),'--down'],['Upload now',fmtRate(up.at(-1)),'--up'],['Downloaded, 24 h',fmtMB(sum(hd)),'--down'],['Uploaded, 24 h',fmtMB(sum(hu)),'--up']]
+   .map(s=>`<div class="stat" style="--a:var(${s[2]})"><div class="sub2">${s[0]}</div><div class="v">${s[1]}</div></div>`).join('');
+}
+function side(){
+  $('#list').innerHTML=Object.entries(IFACES).map(([n,o])=>`<div class="row"><div><b>${n}</b><span class="sub2">${o.addr}</span></div><div class="rates"><span>↓ ${fmtRate(5.2*o.k)}</span><br><span>↑ ${fmtRate(1.9*o.k)}</span></div></div>`).join('');
+  $('#ifaces').innerHTML=Object.keys(IFACES).map(n=>`<button aria-pressed="${n===iface}" data-i="${n}">${n}</button>`).join('');
+}
+$('#range').onclick=e=>{const b=e.target.closest('button');if(!b)return;range=b.dataset.r;document.querySelectorAll('#range button').forEach(x=>x.setAttribute('aria-pressed',x===b));build()};
+$('#ifaces').onclick=e=>{const b=e.target.closest('button');if(!b)return;iface=b.dataset.i;side();build()};
+$('#theme').onclick=()=>{const d=document.documentElement,dark=d.dataset.theme?d.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;d.dataset.theme=dark?'light':'dark';build()};
+let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>charts.forEach(draw),80)});
+side();build();
+</script>
+</body>
+</html>

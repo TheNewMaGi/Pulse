@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sign in – Pulse</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+<style>
+:root{
+  --bg:#eef0fa;--surface:#fff;--text:#232842;--muted:#8087a6;--soft:#f4f5fc;--grid:#e3e6f4;
+  --cpu:#6d8bff;--ram:#a67dff;--ok:#2fc79a;
+  --shadow:0 10px 40px -18px rgba(70,80,150,.28);
+  color-scheme:light;box-sizing:border-box
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#121422;--surface:#1b1e33;--text:#eceefa;--muted:#9097b8;--soft:#23273f;--grid:#2c3050;
+  --cpu:#8fa6ff;--ram:#bb9aff;--shadow:none;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:var(--bg);color:var(--text);
+  font:15px/1.5 "Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+.card{width:100%;max-width:380px;background:linear-gradient(180deg,color-mix(in srgb,var(--cpu) 10%,var(--surface)),var(--surface) 70%);
+  border-radius:30px;padding:32px;box-shadow:var(--shadow)}
+.logo{width:48px;height:48px;border-radius:16px;background:linear-gradient(135deg,var(--cpu),var(--ram));display:grid;
+  place-items:center;color:#fff;font-weight:700;font-size:20px;margin-bottom:22px}
+h1{font-size:22px;font-weight:700;letter-spacing:-.02em;margin:0 0 6px}
+p.sub{color:var(--muted);font-size:13.5px;margin:0 0 24px}
+label{display:block;font-size:13px;font-weight:600;color:var(--muted);margin:0 0 6px}
+input{width:100%;font:inherit;color:var(--text);background:var(--soft);border:0;border-radius:16px;padding:13px 16px;margin-bottom:16px}
+input:focus-visible{outline:2px solid var(--cpu);outline-offset:2px}
+button{width:100%;font:inherit;font-weight:600;border:0;border-radius:99px;padding:13px 16px;background:var(--text);color:var(--surface);cursor:pointer;margin-top:6px}
+button:focus-visible{outline:2px solid var(--cpu);outline-offset:2px}
+.err{background:color-mix(in srgb,#ff6f91 12%,transparent);color:#c0405f;font-size:13px;padding:10px 14px;border-radius:14px;margin:0 0 18px}
+@media (prefers-color-scheme:dark){.err{color:#ff8aa8}}
+</style>
+</head>
+<body>
+<form class="card" method="post" action="/login">
+  <div class="logo" aria-hidden="true">P</div>
+  <h1>Sign in</h1>
+  <p class="sub">Use the admin account for this server.</p>
+  {{if .Error}}<p class="err" role="alert">{{.Error}}</p>{{end}}
+  <label for="user">User name</label>
+  <input id="user" name="user" autocomplete="username" value="{{.User}}" required>
+  <label for="password">Password</label>
+  <input id="password" name="password" type="password" autocomplete="current-password" required>
+  <button type="submit">Sign in</button>
+</form>
+</body>
+</html>

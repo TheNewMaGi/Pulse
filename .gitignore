@@ -1,0 +1,16 @@
+# build output
+/pulse
+/pulse.exe
+/pulse-*
+
+# local data and secrets
+*.db
+*.db-shm
+*.db-wal
+config.json
+
+# editors and OS
+.DS_Store
+.idea/
+.vscode/
+node_modules/
