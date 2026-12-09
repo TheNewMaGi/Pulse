@@ -89,14 +89,26 @@ go build -trimpath -ldflags="-s -w" -o pulse ./cmd/pulse
 ### 3. Install the files
 
 ```sh
-sudo useradd --system --home /opt/pulse --shell /usr/sbin/nologin pulse
+sudo useradd --system --home-dir /var/lib/pulse --shell /usr/sbin/nologin pulse
 sudo mkdir -p /opt/pulse /etc/pulse
 sudo cp pulse /opt/pulse/
 sudo cp -r web /opt/pulse/
+sudo chmod 755 /opt/pulse/pulse
 sudo cp config.example.json /etc/pulse/config.json
-sudo chmod 600 /etc/pulse/config.json
+sudo chown root:pulse /etc/pulse/config.json
+sudo chmod 640 /etc/pulse/config.json
 sudo cp pulse.service /etc/systemd/system/
 ```
+
+Check the user exists. The service cannot start without it:
+
+```sh
+id pulse
+```
+
+The config holds the password hash, so only root and the `pulse` group may read
+it. The service reads it as `pulse`, so `chmod 600` with owner `root` locks the
+service out.
 
 ### 4. Set the password
 
@@ -233,6 +245,38 @@ web/index.html           the panel page
 docs/screenshots/        the images in this file
 config.example.json      settings
 pulse.service            systemd unit
+```
+
+## If the service will not start
+
+`status=217/USER` and `Failed to determine user credentials` mean the `pulse`
+user does not exist. Create it, then start the service again:
+
+```sh
+id pulse || sudo useradd --system --home-dir /var/lib/pulse --shell /usr/sbin/nologin pulse
+sudo systemctl reset-failed pulse
+sudo systemctl restart pulse
+systemctl status pulse --no-pager
+```
+
+`status=203/EXEC` means systemd cannot run the program. Check the path and run
+`sudo chmod 755 /opt/pulse/pulse`.
+
+`status=200/CHDIR` means `/opt/pulse` does not exist.
+
+A log line about the config file, or `permission denied`, means the service
+cannot read it:
+
+```sh
+sudo chown root:pulse /etc/pulse/config.json
+sudo chmod 640 /etc/pulse/config.json
+sudo systemctl restart pulse
+```
+
+To stop the restart loop while you fix a fault:
+
+```sh
+sudo systemctl stop pulse
 ```
 
 ## Notes
