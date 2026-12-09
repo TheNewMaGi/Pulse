@@ -28,6 +28,7 @@ type Sample struct {
 	Load5  float64            `json:"load5"`
 	Load15 float64            `json:"load15"`
 	Net    map[string]NetRate `json:"net"`
+	Disk   Disk               `json:"disk"`
 }
 
 type Iface struct {
@@ -105,6 +106,12 @@ func (c *Collector) Sample(now time.Time) Sample {
 
 	if l, err := readLoad(); err == nil {
 		s.Load1, s.Load5, s.Load15 = l[0], l[1], l[2]
+	}
+
+	// statfs is cheap, so the disk travels with every sample and the card can
+	// move with each tick.
+	if d, err := DiskUsage(); err == nil {
+		s.Disk = d
 	}
 
 	counters, _ := readNetDev()

@@ -27,20 +27,12 @@ SVG.
 
 ## Screenshots
 
-All three are shown at their real size: 1440 px wide for the desktop views and
-390 px for the phone. They come from a test server with demo data.
+Click an image to see it at full size. They come from a test server with demo
+data.
 
-Light theme, 1440 px:
-
-![Pulse, light theme](docs/screenshots/desktop-light.png)
-
-Dark theme, 1440 px:
-
-![Pulse, dark theme](docs/screenshots/desktop-dark.png)
-
-Phone, 390 px:
-
-![Pulse on a phone](docs/screenshots/phone-light.png)
+| Light, 1440 px | Dark, 1440 px | Phone, 390 px |
+| :---: | :---: | :---: |
+| [<img src="docs/screenshots/desktop-light.png" width="360" alt="Pulse, light theme">](docs/screenshots/desktop-light.png) | [<img src="docs/screenshots/desktop-dark.png" width="360" alt="Pulse, dark theme">](docs/screenshots/desktop-dark.png) | [<img src="docs/screenshots/phone-light.png" width="150" alt="Pulse on a phone">](docs/screenshots/phone-light.png) |
 
 ## How it works
 

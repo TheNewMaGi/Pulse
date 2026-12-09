@@ -251,10 +251,12 @@ function draw(c){
 }
 function mount(el,cfg){const c={el,id:charts.length,...cfg};charts.push(c);draw(c)}
 
+const PREC={cpu:1,ram:2,swap:2,disk:2};
+
 function resCard(d,v,sub){
   const p=Math.min(100,Math.max(0,v||0));
   return `<section class="card res" style="--a:var(${d.c})"><div class="lbl"><i></i>${d.name}</div>
-  <div class="big" id="v-${d.k}">${(v||0).toFixed(1)}<small>%</small></div><div class="sub2" id="s-${d.k}">${esc(sub)}</div>
+  <div class="big" id="v-${d.k}">${(v||0).toFixed(PREC[d.k]||1)}<small>%</small></div><div class="sub2" id="s-${d.k}">${esc(sub)}</div>
   <div class="pill"><b id="p-${d.k}" style="width:${p}%"></b></div><div class="bleed"><div class="chart" id="c-${d.k}"></div></div></section>`;
 }
 
@@ -277,20 +279,26 @@ function render(){
   });
   shown.cpu=Number(lat.cpu||0);shown.ram=Number(lat.ram||0);shown.swap=Number(lat.swap||0);
 
-  const disk=sys.disk||{},dv=Number(disk.percent||0);
-  animNum($('#v-disk'),shown.disk,dv,x=>x.toFixed(1));
-  shown.disk=dv;
-  const dp=$('#p-disk');if(dp)dp.style.width=Math.min(100,Math.max(0,dv))+'%';
-  setText('#s-disk',disk.total_bytes?`${fmtGB(disk.used_bytes)} of ${fmtGB(disk.total_bytes)} in use`:'no data yet');
-  const dstat=$('#dstats');
-  if(dstat)dstat.innerHTML=[
-    ['Free',disk.total_bytes?fmtGB(disk.total_bytes-disk.used_bytes):'-'],
-    ['Inodes',disk.inodes_total?`${(disk.inodes_percent||0).toFixed(1)}%`:'-']]
-    .map(s=>`<div class="stat"><div class="sub2">${s[0]}</div><div class="v">${s[1]}</div></div>`).join('');
+  showDisk(sys.disk,false);
 
   renderNet();
   renderSide();
   renderProc();
+}
+
+function showDisk(disk,animate){
+  const dv=Number((disk&&disk.percent)||0);
+  if(animate)animNum($('#v-disk'),shown.disk,dv,x=>x.toFixed(2));
+  else{const el=$('#v-disk');if(el&&el.firstChild&&el.firstChild.nodeType===3)el.firstChild.nodeValue=dv.toFixed(2)}
+  shown.disk=dv;
+  const dp=$('#p-disk');if(dp)dp.style.width=Math.min(100,Math.max(0,dv))+'%';
+  const has=disk&&disk.total_bytes;
+  setText('#s-disk',has?`${fmtGB(disk.used_bytes)} of ${fmtGB(disk.total_bytes)} in use`:'no data yet');
+  const dst=$('#dstats');
+  if(dst)dst.innerHTML=has?[
+    ['Free',fmtGB(disk.total_bytes-disk.used_bytes)],
+    ['Inodes',disk.inodes_total?`${(disk.inodes_percent||0).toFixed(2)}%`:'-']]
+    .map(s=>`<div class="stat"><div class="sub2">${s[0]}</div><div class="v">${s[1]}</div></div>`).join(''):'';
 }
 
 function renderProc(){
@@ -334,11 +342,12 @@ function liveSample(s){
   if(lat){lat.cpu=s.cpu;lat.ram=s.ram;lat.swap=s.swap;lat.load=[s.load1,s.load5,s.load15]}
   ['cpu','ram','swap'].forEach(k=>{
     const v=Math.max(0,Math.min(100,Number(s[k])||0));
-    animNum($('#v-'+k),shown[k],v,x=>x.toFixed(1));
+    animNum($('#v-'+k),shown[k],v,x=>x.toFixed(PREC[k]||1));
     shown[k]=v;
     const pill=$('#p-'+k);
     if(pill)pill.style.width=v+'%';
   });
+  if(s.disk&&s.disk.total_bytes)showDisk(s.disk,true);
   const sys=D.system||{},mem=sys.mem,swp=sys.swap;
   if(mem&&mem.total)setText('#s-ram',`${fmtGB(mem.total*(s.ram||0)/100)} of ${fmtGB(mem.total)} in use`);
   if(swp&&swp.total)setText('#s-swap',`${fmtGB(swp.total*(s.swap||0)/100)} of ${fmtGB(swp.total)} in use`);
