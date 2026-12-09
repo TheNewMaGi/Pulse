@@ -20,6 +20,8 @@ from sample data.
 - Interface list with address, state and current speed.
 - A badge that turns to **Stale** when the samples stop.
 - Email or webhook alerts when a value passes a limit.
+- A settings page: alert limits, email, Telegram and the password.
+- A Telegram report on a timer, every 30 minutes by default.
 - Light and dark theme, phone layout.
 
 No chart library and no external code in the page. The charts are hand-drawn
@@ -43,6 +45,8 @@ data.
   6 h = 5 min, 24 h = 15 min, 7 d = 2 h.
 - `/api/stream` sends one event per sample, so the page can show live values
   without polling.
+- A timer sends the Telegram report, and the settings page can change the timer
+  and the alert limits while the service runs.
 - The service needs about 16 MB of memory. It is one file, and it has no
   runtime to install.
 
@@ -71,6 +75,31 @@ port:
 sudo ufw allow 8090/tcp
 ```
 
+### Settings in the page
+
+Press the gear at the top right. The page can change:
+
+- the alert limits, the quiet time and the webhook,
+- the email server and address,
+- the Telegram bot, the chat and the report interval,
+- the login password.
+
+The page saves at once. No restart is needed. What the page changes goes into
+`/var/lib/pulse/settings.json`. The file from the installer,
+`/etc/pulse/config.json`, stays as it is.
+
+### Telegram report
+
+1. Start a chat with **@BotFather** and send `/newbot`. It answers with a token.
+2. Open your new bot and press **Start**.
+3. Open `https://api.telegram.org/bot<TOKEN>/getUpdates` in a browser and copy
+   the `chat.id` value.
+4. Put the token and the chat id in the settings page, set the minutes, then
+   press **Save**. Press **Send test** to check it.
+
+A bot can only write to a chat that sent it a message first. The service waits
+one full interval after a start, so a restart sends no message.
+
 ### Update
 
 ```sh
@@ -89,8 +118,8 @@ sudo pulse-backup /root/backups   # or a folder you pick
 sudo pulse-restore /root/backups/pulse-20261209-120000.tar.gz
 ```
 
-The config and the database go into one compressed file. The service stops for
-a moment during the copy, so the files are quiet.
+The config, the settings file and the database go into one compressed file. The
+service stops for a moment during the copy, so the files are quiet.
 
 ### Remove
 
@@ -243,8 +272,13 @@ in memory, so a service restart asks you to sign in again.
 
 ## Settings
 
-One JSON file, `/etc/pulse/config.json`. An environment value wins over the
-file.
+Two files:
+
+- `/etc/pulse/config.json` holds the install values. The installer writes it.
+- `/var/lib/pulse/settings.json` holds what the settings page changes. It wins
+  over the first file.
+
+An environment value wins over both.
 
 | Key | Default | Meaning |
 | --- | --- | --- |
@@ -267,6 +301,9 @@ file.
 | `alerts.cooldown_minutes` | `30` | the same alert stays quiet this long |
 | `alerts.webhook_url` | empty | POST a JSON message to this URL |
 | `alerts.smtp.host`, `.port`, `.user`, `.password`, `.from`, `.to` | empty, `587` | send the message by email |
+| `telegram.bot_token` | empty | bot token from @BotFather |
+| `telegram.chat_id` | empty | chat that gets the report |
+| `telegram.every_minutes` | `30` | minutes between reports; `0` is off |
 
 The alert block in `/etc/pulse/config.json`:
 
@@ -285,6 +322,20 @@ The alert block in `/etc/pulse/config.json`:
 A webhook gets `{"text": "Pulse on host: CPU is 93%, limit 90%", "host": "...", "alert": "cpu"}`.
 The service checks the limits every 30 seconds.
 
+The Telegram block: `"telegram": {"bot_token": "123:abc", "chat_id": "-100123", "every_minutes": 30}`.
+The report is short plain text:
+
+```
+Pulse — vps-fra-01
+CPU 42.3% · load 0.62 / 0.48 / 0.41
+Memory 59.1% (4.73 GB of 8.00 GB)
+Swap 12.5% (0.25 GB of 2.00 GB)
+Disk 39.2% (31.40 GB of 80.05 GB, free 45.29 GB)
+eth0 ↓ 6.1 Mbps ↑ 2.2 Mbps
+24 h ↓ 39.20 GB ↑ 15.16 GB
+Up 43 days 1 h
+```
+
 Environment names: `PULSE_BIND`, `PULSE_PORT`, `PULSE_DB_FILE`,
 `PULSE_WEB_DIR`, `PULSE_SAMPLE_SECONDS`.
 
@@ -301,6 +352,13 @@ All calls need a login session, except `/login`.
 | `GET /api/traffic/hourly?iface=eth0` | last 24 hourly buckets in MB |
 | `GET /api/processes` | the five busiest processes: pid, name, CPU and memory use |
 | `GET /api/stream` | server-sent events, one `sample` event per interval |
+| `GET /api/settings` | what the settings page shows; a saved secret is not sent back |
+| `PUT /api/settings/alerts` | save the limits, the webhook and the email block |
+| `PUT /api/settings/telegram` | save the bot token, the chat id and the interval |
+| `POST /api/settings/telegram/test` | send one report now |
+| `PUT /api/settings/password` | change the login password |
+
+A `PUT` or `POST` call needs the header `X-Pulse: 1`.
 
 A series point is `{"t": unix_seconds, "v": number}`.
 
@@ -318,7 +376,9 @@ data: {"ts":1765312345,"cpu":7.4,"ram":41.2,"swap":3,"load1":0.62,"load5":0.48,"
 cmd/pulse/main.go        start, sample loop, rollup loop, HTTP server
 internal/collect/        /proc readers, interface list, rate calculation
 internal/store/          SQLite schema, queries, rollup, retention
-internal/api/            JSON handlers, login, live stream
+internal/api/            JSON handlers, login, live stream, settings page calls
+internal/telegram/       one message to one chat through the bot API
+internal/report/         the short text report for Telegram
 web/index.html           the panel page
 docs/screenshots/        the images in this file
 config.example.json      settings

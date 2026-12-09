@@ -26,5 +26,10 @@
       "from": "",
       "to": ""
     }
+  },
+  "telegram": {
+    "bot_token": "",
+    "chat_id": "",
+    "every_minutes": 30
   }
 }

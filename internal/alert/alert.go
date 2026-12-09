@@ -39,27 +39,43 @@ func New(cfg config.Alerts, host string) *Notifier {
 	}
 }
 
+// Update swaps in new limits from the settings page. The cooldown map stays, so
+// a saved form does not make the same alert fire again.
+func (n *Notifier) Update(cfg config.Alerts) {
+	if cfg.CooldownMinutes <= 0 {
+		cfg.CooldownMinutes = 30
+	}
+	n.mu.Lock()
+	n.cfg = cfg
+	n.mu.Unlock()
+}
+
 // Enabled reports whether any output is configured.
 func (n *Notifier) Enabled() bool {
+	n.mu.Lock()
+	defer n.mu.Unlock()
 	return n.cfg.WebhookURL != "" || n.cfg.SMTP.Host != ""
 }
 
 // Check compares one sample with the limits.
 func (n *Notifier) Check(s collect.Sample, disk collect.Disk, ifaces []collect.Iface) {
-	if !n.Enabled() {
+	n.mu.Lock()
+	cfg := n.cfg
+	n.mu.Unlock()
+	if cfg.WebhookURL == "" && cfg.SMTP.Host == "" {
 		return
 	}
 	now := time.Now()
-	if n.cfg.CPUPercent > 0 && s.CPU >= n.cfg.CPUPercent {
-		n.fire("cpu", now, fmt.Sprintf("CPU is %.0f%%, limit %.0f%%", s.CPU, n.cfg.CPUPercent))
+	if cfg.CPUPercent > 0 && s.CPU >= cfg.CPUPercent {
+		n.fire("cpu", now, fmt.Sprintf("CPU is %.0f%%, limit %.0f%%", s.CPU, cfg.CPUPercent))
 	}
-	if n.cfg.RAMPercent > 0 && s.RAM >= n.cfg.RAMPercent {
-		n.fire("ram", now, fmt.Sprintf("Memory is %.0f%%, limit %.0f%%", s.RAM, n.cfg.RAMPercent))
+	if cfg.RAMPercent > 0 && s.RAM >= cfg.RAMPercent {
+		n.fire("ram", now, fmt.Sprintf("Memory is %.0f%%, limit %.0f%%", s.RAM, cfg.RAMPercent))
 	}
-	if n.cfg.DiskPercent > 0 && disk.TotalBytes > 0 && disk.Percent >= n.cfg.DiskPercent {
-		n.fire("disk", now, fmt.Sprintf("Disk %s is %.0f%% full, limit %.0f%%", disk.Path, disk.Percent, n.cfg.DiskPercent))
+	if cfg.DiskPercent > 0 && disk.TotalBytes > 0 && disk.Percent >= cfg.DiskPercent {
+		n.fire("disk", now, fmt.Sprintf("Disk %s is %.0f%% full, limit %.0f%%", disk.Path, disk.Percent, cfg.DiskPercent))
 	}
-	if n.cfg.IfaceDown {
+	if cfg.IfaceDown {
 		for _, i := range ifaces {
 			if !i.Up {
 				n.fire("iface:"+i.Name, now, fmt.Sprintf("Interface %s is down", i.Name))
@@ -71,7 +87,8 @@ func (n *Notifier) Check(s collect.Sample, disk collect.Disk, ifaces []collect.I
 // fire sends one message unless the same alert was sent inside the cooldown.
 func (n *Notifier) fire(key string, now time.Time, text string) {
 	n.mu.Lock()
-	if at, ok := n.last[key]; ok && now.Sub(at) < time.Duration(n.cfg.CooldownMinutes)*time.Minute {
+	cfg := n.cfg
+	if at, ok := n.last[key]; ok && now.Sub(at) < time.Duration(cfg.CooldownMinutes)*time.Minute {
 		n.mu.Unlock()
 		return
 	}
@@ -80,20 +97,20 @@ func (n *Notifier) fire(key string, now time.Time, text string) {
 
 	msg := fmt.Sprintf("Pulse on %s: %s", n.host, text)
 	go func() {
-		if n.cfg.WebhookURL != "" {
-			if err := n.webhook(key, msg); err != nil {
+		if cfg.WebhookURL != "" {
+			if err := n.webhook(cfg.WebhookURL, key, msg); err != nil {
 				log.Printf("alert webhook: %v", err)
 			}
 		}
-		if n.cfg.SMTP.Host != "" {
-			if err := n.mail(msg); err != nil {
+		if cfg.SMTP.Host != "" {
+			if err := n.mail(cfg.SMTP, msg); err != nil {
 				log.Printf("alert mail: %v", err)
 			}
 		}
 	}()
 }
 
-func (n *Notifier) webhook(key, msg string) error {
+func (n *Notifier) webhook(url, key, msg string) error {
 	body, err := json.Marshal(map[string]string{
 		"text":  msg,
 		"host":  n.host,
@@ -102,7 +119,7 @@ func (n *Notifier) webhook(key, msg string) error {
 	if err != nil {
 		return err
 	}
-	resp, err := n.client.Post(n.cfg.WebhookURL, "application/json", bytes.NewReader(body))
+	resp, err := n.client.Post(url, "application/json", bytes.NewReader(body))
 	if err != nil {
 		return err
 	}
@@ -113,23 +130,23 @@ func (n *Notifier) webhook(key, msg string) error {
 	return nil
 }
 
-func (n *Notifier) mail(msg string) error {
-	to := n.cfg.SMTP.To
+func (n *Notifier) mail(c config.SMTP, msg string) error {
+	to := c.To
 	if to == "" {
 		return fmt.Errorf("smtp.to is empty")
 	}
-	from := n.cfg.SMTP.From
+	from := c.From
 	if from == "" {
-		from = n.cfg.SMTP.User
+		from = c.User
 	}
-	port := n.cfg.SMTP.Port
+	port := c.Port
 	if port == 0 {
 		port = 587
 	}
-	addr := n.cfg.SMTP.Host + ":" + strconv.Itoa(port)
+	addr := c.Host + ":" + strconv.Itoa(port)
 	var auth smtp.Auth
-	if n.cfg.SMTP.User != "" {
-		auth = smtp.PlainAuth("", n.cfg.SMTP.User, n.cfg.SMTP.Password, n.cfg.SMTP.Host)
+	if c.User != "" {
+		auth = smtp.PlainAuth("", c.User, c.Password, c.Host)
 	}
 	var b strings.Builder
 	b.WriteString("To: " + to + "\r\n")

@@ -77,7 +77,32 @@ h2{font-size:18px;font-weight:700;margin:0;letter-spacing:-.02em}
 .prow .num b{color:var(--text);font-weight:600}
 .live[data-state="stale"]{color:var(--swap);background:color-mix(in srgb,var(--swap) 15%,transparent)}
 .num-anim{will-change:contents}
-@media (max-width:980px){.res,.disk,.proc{grid-column:span 6}.hour,.ifs{grid-column:span 6}.stats{grid-template-columns:1fr 1fr}}
+/* settings view */
+.set{grid-column:span 3}.set.wide{grid-column:span 6}
+.note{margin:0 0 6px;max-width:56ch}
+.field{display:block;margin-top:14px}
+.field>span{display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin-bottom:6px}
+.field input{width:100%;border:0;background:var(--soft);color:var(--text);font:inherit;font-size:14.5px;padding:12px 14px;border-radius:14px;min-width:0}
+.field input:focus{outline:2px solid var(--cpu);outline-offset:1px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+.btns{display:flex;align-items:center;gap:10px;margin-top:20px;flex-wrap:wrap;min-height:36px}
+.btn{border:0;background:var(--text);color:var(--surface);font:inherit;font-size:13.5px;font-weight:600;padding:10px 18px;border-radius:99px;cursor:pointer;transition:opacity .2s}
+.btn.ghost{background:var(--soft);color:var(--text)}
+.btn:disabled{opacity:.55;cursor:default}
+.msg{font-size:12.5px;font-weight:600;color:var(--muted);overflow-wrap:anywhere}
+.msg.ok{color:var(--ok)}.msg.err{color:var(--up)}
+.check{display:flex;align-items:center;gap:10px;margin-top:18px;font-size:14px;cursor:pointer}
+.check input{width:18px;height:18px;accent-color:var(--cpu);flex:none}
+.tag{font-size:11.5px;font-weight:600;color:var(--muted);background:var(--soft);padding:4px 10px;border-radius:99px}
+.tag.on{color:var(--ok);background:color-mix(in srgb,var(--ok) 15%,transparent)}
+.info{margin-top:6px}
+.info>div{display:flex;justify-content:space-between;gap:18px;padding:11px 0;border-top:1px solid var(--grid);font-size:13.5px}
+.info>div:first-child{border-top:0}
+.info b{font-weight:600;text-align:right;overflow-wrap:anywhere}
+body.cfg #range{display:none}
+#cfg[aria-pressed="true"]{background:var(--text);color:var(--surface)}
+[hidden]{display:none!important}
+@media (max-width:980px){.res,.disk,.proc{grid-column:span 6}.hour,.ifs{grid-column:span 6}.stats{grid-template-columns:1fr 1fr}.set{grid-column:span 6}}
 @media (max-width:560px){
   .wrap{padding:24px 16px 40px}.bento{gap:16px}header{margin-bottom:24px}
   .card{border-radius:26px;padding:22px}.bleed{margin:0 -22px}.big{font-size:46px;margin:12px 0 6px}
@@ -85,6 +110,7 @@ h2{font-size:18px;font-weight:700;margin:0;letter-spacing:-.02em}
   .tools,.tools .seg{width:100%}.tools .seg{flex:1}.tools .seg button{flex:1;padding:8px 0}
   .stats{gap:12px}.stat{padding:14px 16px;border-radius:18px}.stat .v{font-size:21px}
   .nethead .seg{width:100%}.nethead .seg button{flex:1;padding:8px 0}
+  .grid2{grid-template-columns:1fr}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -103,12 +129,13 @@ h2{font-size:18px;font-weight:700;margin:0;letter-spacing:-.02em}
         <button aria-pressed="true" data-r="24h">24h</button>
         <button aria-pressed="false" data-r="7d">7d</button>
       </div>
+      <button class="icon" id="cfg" aria-label="Settings" title="Settings" aria-pressed="false"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
       <button class="icon" id="theme" aria-label="Toggle theme">◐</button>
       <form method="post" action="/logout" style="display:contents"><button class="icon" aria-label="Sign out" title="Sign out"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg></button></form>
     </div>
   </header>
 
-  <main class="bento">
+  <main class="bento" id="dash">
     <div id="res" style="display:contents"></div>
 
     <section class="card disk" style="--a:var(--down)">
@@ -138,6 +165,58 @@ h2{font-size:18px;font-weight:700;margin:0;letter-spacing:-.02em}
 
     <section class="card ifs">
       <h2>Interfaces</h2><div id="list"></div>
+    </section>
+  </main>
+
+  <main class="bento" id="settings" hidden>
+    <section class="card set">
+      <div class="cardhead"><h2>Telegram</h2><span class="tag" id="tg-state">Off</span></div>
+      <p class="sub2 note">Pulse sends a short report to your chat on a timer. Make a bot with @BotFather in Telegram, then open the bot and press Start.</p>
+      <label class="field"><span>Bot token</span><input id="tg-token" type="password" autocomplete="off" spellcheck="false" placeholder="123456:ABC-DEF..."></label>
+      <label class="field"><span>Chat id</span><input id="tg-chat" type="text" autocomplete="off" spellcheck="false" placeholder="123456789"></label>
+      <label class="field"><span>Send every (minutes, 0 = off)</span><input id="tg-every" type="number" min="0" max="1440" step="5" value="30"></label>
+      <div class="btns"><button class="btn" id="tg-save" type="button">Save</button><button class="btn ghost" id="tg-test" type="button">Send test</button><span class="msg" id="tg-msg"></span></div>
+    </section>
+
+    <section class="card set">
+      <div class="cardhead"><h2>Alerts</h2><span class="tag">0 = off</span></div>
+      <div class="grid2">
+        <label class="field"><span>CPU limit %</span><input id="al-cpu" type="number" min="0" max="100" step="1" value="0"></label>
+        <label class="field"><span>Memory limit %</span><input id="al-ram" type="number" min="0" max="100" step="1" value="0"></label>
+        <label class="field"><span>Disk limit %</span><input id="al-disk" type="number" min="0" max="100" step="1" value="90"></label>
+        <label class="field"><span>Quiet time (minutes)</span><input id="al-cool" type="number" min="1" max="1440" step="5" value="30"></label>
+      </div>
+      <label class="field"><span>Webhook URL</span><input id="al-hook" type="url" autocomplete="off" spellcheck="false" placeholder="https://..."></label>
+      <label class="check"><input id="al-ifdown" type="checkbox"> Tell me when an interface goes down</label>
+      <div class="btns"><button class="btn" id="al-save" type="button">Save</button><span class="msg" id="al-msg"></span></div>
+    </section>
+
+    <section class="card set">
+      <div class="cardhead"><h2>Email</h2><span class="tag">optional</span></div>
+      <p class="sub2 note">A copy of each alert goes to this address.</p>
+      <div class="grid2">
+        <label class="field"><span>Server</span><input id="sm-host" type="text" autocomplete="off" spellcheck="false" placeholder="smtp.example.com"></label>
+        <label class="field"><span>Port</span><input id="sm-port" type="number" min="1" max="65535" value="587"></label>
+        <label class="field"><span>User</span><input id="sm-user" type="text" autocomplete="off" spellcheck="false"></label>
+        <label class="field"><span>Password</span><input id="sm-pass" type="password" autocomplete="new-password" placeholder="saved"></label>
+        <label class="field"><span>From</span><input id="sm-from" type="text" autocomplete="off" spellcheck="false"></label>
+        <label class="field"><span>To</span><input id="sm-to" type="text" autocomplete="off" spellcheck="false"></label>
+      </div>
+      <div class="btns"><button class="btn" id="sm-save" type="button">Save</button><span class="msg" id="sm-msg"></span></div>
+    </section>
+
+    <section class="card set">
+      <div class="cardhead"><h2>Password</h2></div>
+      <p class="sub2 note">Use 8 characters or more.</p>
+      <label class="field"><span>Current password</span><input id="pw-cur" type="password" autocomplete="current-password"></label>
+      <label class="field"><span>New password</span><input id="pw-new" type="password" autocomplete="new-password"></label>
+      <div class="btns"><button class="btn" id="pw-save" type="button">Change</button><span class="msg" id="pw-msg"></span></div>
+    </section>
+
+    <section class="card set wide">
+      <div class="cardhead"><h2>Server</h2><span class="tag">read only</span></div>
+      <div class="info" id="sv-info"></div>
+      <p class="sub2 note" style="margin:18px 0 0">Changes from this page are saved at once. No restart is needed.</p>
     </section>
   </main>
 </div>
@@ -386,6 +465,104 @@ function stream(){
   es.addEventListener('open',()=>{const l=$('#live');if(l){l.textContent='Online';l.style.color='var(--ok)'}});
   es.addEventListener('error',()=>offline());
 }
+
+// ------------------------------------------------------------ settings tab --
+let S=null,cfgOpen=false;
+const val=id=>($(id).value||'').trim();
+const num=(id,d=0)=>{const v=Number($(id).value);return Number.isFinite(v)?v:d};
+const say=(id,text,ok)=>{const el=$(id);if(!el)return;el.textContent=text;el.className='msg'+(ok===true?' ok':ok===false?' err':'')};
+
+async function sendJSON(method,url,data){
+  const r=await fetch(url,{method,credentials:'same-origin',headers:{'Content-Type':'application/json','Accept':'application/json','X-Pulse':'1'},body:JSON.stringify(data||{})});
+  if(r.status===401){location.href='/login';throw new Error('login')}
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(d.error||('HTTP '+r.status));
+  return d;
+}
+
+function fillSettings(){
+  if(!S)return;
+  const tg=S.telegram||{},al=S.alerts||{},sm=al.smtp||{},sv=S.server||{};
+  $('#tg-token').value='';
+  $('#tg-token').placeholder=tg.token_set?'saved – empty keeps it':'123456:ABC-DEF...';
+  $('#tg-chat').value=tg.chat_id||'';
+  $('#tg-every').value=tg.every_minutes===undefined?30:tg.every_minutes;
+  const st=$('#tg-state');st.textContent=tg.ready?'On':'Off';st.classList.toggle('on',!!tg.ready);
+  $('#al-cpu').value=al.cpu_percent||0;
+  $('#al-ram').value=al.ram_percent||0;
+  $('#al-disk').value=al.disk_percent||0;
+  $('#al-cool').value=al.cooldown_minutes||30;
+  $('#al-hook').value=al.webhook_url||'';
+  $('#al-ifdown').checked=!!al.iface_down;
+  $('#sm-host').value=sm.host||'';
+  $('#sm-port').value=sm.port||587;
+  $('#sm-user').value=sm.user||'';
+  $('#sm-pass').value='';
+  $('#sm-pass').placeholder=sm.password_set?'saved – empty keeps it':'password';
+  $('#sm-from').value=sm.from||'';
+  $('#sm-to').value=sm.to||'';
+  $('#sv-info').innerHTML=[
+    ['Address',sv.bind||'-'],
+    ['Sample every',(sv.sample_seconds||0)+' s'],
+    ['History',`${sv.raw_hours} h raw, ${sv.five_min_days} d of 5 min, ${sv.hourly_days} d hourly`],
+    ['Login name',sv.user||'-'],
+    ['Settings file',sv.settings_file||'-'],
+    ['Config file',sv.config_file||'-']]
+    .map(r=>`<div><span class="sub2">${r[0]}</span><b>${esc(r[1])}</b></div>`).join('');
+}
+
+async function openSettings(){
+  try{S=await getJSON('/api/settings')}catch(e){if(e.message==='login')return}
+  fillSettings();
+  cfgOpen=true;$('#dash').hidden=true;$('#settings').hidden=false;
+  document.body.classList.add('cfg');$('#cfg').setAttribute('aria-pressed','true');
+  scrollTo({top:0,behavior:'smooth'});
+}
+function closeSettings(){
+  cfgOpen=false;$('#settings').hidden=true;$('#dash').hidden=false;
+  document.body.classList.remove('cfg');$('#cfg').setAttribute('aria-pressed','false');
+}
+
+async function saveAlerts(btn){
+  btn.disabled=true;say('#al-msg','Saving…');
+  try{
+    S=await sendJSON('PUT','/api/settings/alerts',{
+      cpu_percent:num('#al-cpu'),ram_percent:num('#al-ram'),disk_percent:num('#al-disk'),
+      iface_down:$('#al-ifdown').checked,cooldown_minutes:num('#al-cool',30),webhook_url:val('#al-hook'),
+      smtp:{host:val('#sm-host'),port:num('#sm-port',587),user:val('#sm-user'),password:$('#sm-pass').value,from:val('#sm-from'),to:val('#sm-to')}
+    });
+    fillSettings();say('#al-msg','Saved',true);say('#sm-msg','Saved',true);
+  }catch(e){say('#al-msg',e.message,false)}
+  finally{btn.disabled=false}
+}
+
+$('#tg-save').onclick=async e=>{
+  const b=e.currentTarget;b.disabled=true;say('#tg-msg','Saving…');
+  try{
+    S=await sendJSON('PUT','/api/settings/telegram',{bot_token:$('#tg-token').value.trim(),chat_id:val('#tg-chat'),every_minutes:num('#tg-every',30)});
+    fillSettings();say('#tg-msg','Saved',true);
+  }catch(err){say('#tg-msg',err.message,false)}
+  finally{b.disabled=false}
+};
+$('#tg-test').onclick=async e=>{
+  const b=e.currentTarget;b.disabled=true;say('#tg-msg','Sending…');
+  try{
+    await sendJSON('POST','/api/settings/telegram/test',{bot_token:$('#tg-token').value.trim(),chat_id:val('#tg-chat')});
+    say('#tg-msg','Sent. Look at your chat.',true);
+  }catch(err){say('#tg-msg',err.message,false)}
+  finally{b.disabled=false}
+};
+$('#al-save').onclick=e=>saveAlerts(e.currentTarget);
+$('#sm-save').onclick=e=>saveAlerts(e.currentTarget);
+$('#pw-save').onclick=async e=>{
+  const b=e.currentTarget;b.disabled=true;say('#pw-msg','Saving…');
+  try{
+    await sendJSON('PUT','/api/settings/password',{current:$('#pw-cur').value,new:$('#pw-new').value});
+    $('#pw-cur').value='';$('#pw-new').value='';say('#pw-msg','Password changed',true);
+  }catch(err){say('#pw-msg',err.message,false)}
+  finally{b.disabled=false}
+};
+$('#cfg').onclick=()=>cfgOpen?closeSettings():openSettings();
 
 $('#range').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.r===range)return;range=b.dataset.r;document.querySelectorAll('#range button').forEach(x=>x.setAttribute('aria-pressed',x===b));loadAll()};
 $('#ifaces').onclick=e=>{const b=e.target.closest('button');if(!b)return;iface=b.dataset.i;renderSide();loadAll()};

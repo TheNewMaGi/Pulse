@@ -47,6 +47,19 @@ func newAuth(cfg config.Config) *auth {
 }
 
 // valid reports true when the request carries a live session cookie.
+// hashBytes returns the current hash. A password change replaces it.
+func (a *auth) hashBytes() []byte {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.hash
+}
+
+func (a *auth) setHash(h string) {
+	a.mu.Lock()
+	a.hash = []byte(h)
+	a.mu.Unlock()
+}
+
 func (a *auth) valid(r *http.Request) bool {
 	c, err := r.Cookie("pulse_session")
 	if err != nil || c.Value == "" {
@@ -133,7 +146,7 @@ func (a *API) loginSubmit(w http.ResponseWriter, r *http.Request) {
 	pass := r.FormValue("password")
 
 	okUser := subtle.ConstantTimeCompare([]byte(user), []byte(a.auth.user)) == 1
-	okPass := bcrypt.CompareHashAndPassword(a.auth.hash, []byte(pass)) == nil
+	okPass := bcrypt.CompareHashAndPassword(a.auth.hashBytes(), []byte(pass)) == nil
 	if !okUser || !okPass {
 		a.auth.fail(ip, now)
 		a.renderLogin(w, http.StatusUnauthorized, "Wrong user name or password.")

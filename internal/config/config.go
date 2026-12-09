@@ -25,6 +25,19 @@ type Config struct {
 	FiveMinDays    int      `json:"five_min_days"`
 	HourlyDays     int      `json:"hourly_days"`
 	Alerts         Alerts   `json:"alerts"`
+	Telegram       Telegram `json:"telegram"`
+}
+
+// Telegram sends a short report to one chat on a timer. A timer of 0 is off.
+type Telegram struct {
+	BotToken     string `json:"bot_token"`
+	ChatID       string `json:"chat_id"`
+	EveryMinutes int    `json:"every_minutes"`
+}
+
+// Enabled reports whether a full set of Telegram settings is present.
+func (t Telegram) Enabled() bool {
+	return t.BotToken != "" && t.ChatID != "" && t.EveryMinutes > 0
 }
 
 // Alerts sets the limits and where a message goes. A limit of 0 is off.
@@ -62,6 +75,7 @@ func Default() Config {
 		FiveMinDays: 7,
 		HourlyDays:  45,
 		Alerts:      Alerts{CooldownMinutes: 30, SMTP: SMTP{Port: 587}},
+		Telegram:    Telegram{EveryMinutes: 30},
 	}
 }
 
@@ -69,14 +83,8 @@ func Default() Config {
 // caller named it explicitly.
 func Load(path string) (Config, error) {
 	c := Default()
-	if path != "" {
-		b, err := os.ReadFile(path)
-		if err != nil {
-			return c, err
-		}
-		if err := json.Unmarshal(b, &c); err != nil {
-			return c, err
-		}
+	if err := applyFile(&c, path); err != nil {
+		return c, err
 	}
 	if err := c.fromEnv(); err != nil {
 		return c, err
@@ -85,6 +93,19 @@ func Load(path string) (Config, error) {
 		return c, err
 	}
 	return c, nil
+}
+
+// applyFile reads one JSON file into c. An empty path does nothing. A key that
+// is not in the file keeps the value c already has, so files can be stacked.
+func applyFile(c *Config, path string) error {
+	if path == "" {
+		return nil
+	}
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return err
+	}
+	return json.Unmarshal(b, c)
 }
 
 func (c *Config) fromEnv() error {
@@ -163,10 +184,39 @@ func (c *Config) check() error {
 	if c.RawHours < 1 || c.FiveMinDays < 1 || c.HourlyDays < 1 {
 		return errors.New("retention values must be at least 1")
 	}
-	for _, v := range []float64{c.Alerts.CPUPercent, c.Alerts.RAMPercent, c.Alerts.DiskPercent} {
+	if err := CheckAlerts(c.Alerts); err != nil {
+		return err
+	}
+	return CheckTelegram(c.Telegram)
+}
+
+// CheckAlerts rejects limits outside 0 to 100 and a cooldown that is not usable.
+func CheckAlerts(a Alerts) error {
+	for _, v := range []float64{a.CPUPercent, a.RAMPercent, a.DiskPercent} {
 		if v < 0 || v > 100 {
 			return errors.New("alert limits must be between 0 and 100")
 		}
+	}
+	if a.CooldownMinutes != 0 && (a.CooldownMinutes < 1 || a.CooldownMinutes > 1440) {
+		return errors.New("cooldown_minutes must be between 1 and 1440")
+	}
+	if a.SMTP.Port != 0 && (a.SMTP.Port < 1 || a.SMTP.Port > 65535) {
+		return errors.New("smtp port must be between 1 and 65535")
+	}
+	return nil
+}
+
+// CheckTelegram rejects a timer outside 0 to 1440 minutes, and a chat id that is
+// missing while a token is set.
+func CheckTelegram(t Telegram) error {
+	if t.EveryMinutes < 0 || t.EveryMinutes > 1440 {
+		return errors.New("telegram every_minutes must be between 0 and 1440")
+	}
+	if t.BotToken != "" && t.ChatID == "" {
+		return errors.New("telegram chat_id is empty")
+	}
+	if t.ChatID != "" && t.BotToken == "" {
+		return errors.New("telegram bot_token is empty")
 	}
 	return nil
 }

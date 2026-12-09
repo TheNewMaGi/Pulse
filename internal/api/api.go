@@ -16,7 +16,8 @@ import (
 type API struct {
 	st   *store.Store
 	col  *collect.Collector
-	cfg  config.Config
+	set  *config.Store
+	cfg  config.Config // values read once at start
 	auth *auth
 	hub  *hub
 
@@ -26,10 +27,11 @@ type API struct {
 	cores int
 }
 
-func New(st *store.Store, col *collect.Collector, cfg config.Config) *API {
+func New(st *store.Store, col *collect.Collector, set *config.Store) *API {
+	cfg := set.Get()
 	host, osName, _, cores := collect.SystemInfo()
 	return &API{
-		st: st, col: col, cfg: cfg, auth: newAuth(cfg), hub: newHub(),
+		st: st, col: col, set: set, cfg: cfg, auth: newAuth(cfg), hub: newHub(),
 		host: host, os: osName, cores: cores,
 	}
 }
@@ -45,6 +47,11 @@ func (a *API) Handler() http.Handler {
 	mux.HandleFunc("GET /api/network", a.network)
 	mux.HandleFunc("GET /api/traffic/hourly", a.hourly)
 	mux.HandleFunc("GET /api/processes", a.processes)
+	mux.HandleFunc("GET /api/settings", a.settingsGet)
+	mux.HandleFunc("PUT /api/settings/alerts", a.settingsAlerts)
+	mux.HandleFunc("PUT /api/settings/telegram", a.settingsTelegram)
+	mux.HandleFunc("POST /api/settings/telegram/test", a.telegramTest)
+	mux.HandleFunc("PUT /api/settings/password", a.settingsPassword)
 	mux.HandleFunc("GET /api/stream", a.stream)
 	if a.cfg.WebDir != "" {
 		mux.Handle("/", http.FileServer(http.Dir(a.cfg.WebDir)))
